@@ -1,0 +1,65 @@
+# Push to main → deploy to the Hostinger VPS (staging: *.righthumanproduct.com)
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   VPS_HOST         189.72.186.174
+#   VPS_SSH_KEY      private key from /root/gh-deploy-key on the VPS
+#   VPS_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 189.72.186.174
+#
+# The key is restricted on the server (authorized_keys "command=") so it can ONLY run
+# deploy/deploy.sh — it cannot open a shell or run anything else.
+
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # manual "Run workflow" button
+
+# Never run two deploys at the same time; queue them instead.
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://web.righthumanproduct.com
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Run deploy.sh on the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 \
+              "root@${VPS_HOST}" deploy
+
+      - name: Smoke test
+        run: |
+          set -e
+          sleep 5
+          curl -fsS --retry 3 --retry-delay 5 https://api.righthumanproduct.com/api/health | grep -q '"status":true'
+          echo "api: ok"
+          curl -fsS --retry 3 --retry-delay 5 -o /dev/null https://web.righthumanproduct.com/
+          echo "web: ok"
+          curl -fsS --retry 3 --retry-delay 5 -o /dev/null https://admin.righthumanproduct.com/
+          echo "admin: ok"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
