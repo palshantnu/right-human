@@ -1,0 +1,24 @@
+{
+  "name": "righthuman",
+  "private": true,
+  "description": "Right Human monorepo: api (Express), web (Next.js), admin (React + Vite)",
+  "workspaces": [
+    "api",
+    "web",
+    "admin"
+  ],
+  "engines": {
+    "node": ">=22.12.0 <23",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace=api",
+    "dev:web": "npm run dev --workspace=web",
+    "dev:admin": "npm run dev --workspace=admin",
+    "build:web": "npm run build --workspace=web",
+    "build:admin": "npm run build --workspace=admin",
+    "start:api": "npm run start --workspace=api",
+    "start:web": "npm run start --workspace=web",
+    "typecheck:web": "npm run typecheck --workspace=web"
+  }
+}
