@@ -1,66 +1,75 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
+import { BottomNav } from '@/components/layout/BottomNav';
+import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { siteConfig } from '@/config/site';
+import { announcements } from '@/data/home';
+import { brand, whatsappLink } from '@/data/site';
 import { absoluteUrl, defaultOgImage, robotsFor } from '@/lib/seo';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
+const brandFont = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-brand' });
 
 /** Root metadata: defaults every page inherits (pages override via buildMetadata). */
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} — People first`,
-    template: `%s | ${siteConfig.name}`,
+    default: `${brand.name} | Start Your Own Business With Small Investment`,
+    template: `%s | ${brand.name}`,
   },
-  description: siteConfig.description,
-  applicationName: siteConfig.name,
+  description: brand.description,
+  applicationName: brand.name,
   alternates: { canonical: absoluteUrl('/') },
   robots: robotsFor(false),
   openGraph: {
     type: 'website',
-    siteName: siteConfig.name,
+    siteName: brand.name,
     locale: siteConfig.locale,
     url: absoluteUrl('/'),
-    title: siteConfig.name,
-    description: siteConfig.description,
-    images: [{ url: defaultOgImage(), width: 1200, height: 630, alt: siteConfig.name }],
+    title: brand.name,
+    description: brand.description,
+    images: [{ url: defaultOgImage(), width: 1200, height: 630, alt: brand.name }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: siteConfig.name,
-    description: siteConfig.description,
+    title: brand.name,
+    description: brand.description,
     images: [defaultOgImage()],
     ...(siteConfig.twitterHandle ? { site: siteConfig.twitterHandle } : {}),
   },
+  other: { 'google-play-app': `app-id=${brand.androidPackage}` },
   formatDetection: { telephone: false },
   ...(siteConfig.googleSiteVerification ? { verification: { google: siteConfig.googleSiteVerification } } : {}),
 };
 
 export const viewport: Viewport = {
-  themeColor: siteConfig.themeColor,
+  themeColor: '#0f5a46',
   width: 'device-width',
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang={siteConfig.language} className={inter.variable}>
+    <html lang={siteConfig.language} className={brandFont.variable}>
       <body className="flex min-h-screen flex-col">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[80] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:shadow-card"
         >
           Skip to content
         </a>
+        <AnnouncementBar messages={announcements} />
         <Header />
-        <main id="main" className="flex-1">
+        <main id="main" className="flex-1 pb-20 lg:pb-0">
           {children}
         </main>
         <Footer />
+        <BottomNav />
+        <FloatingWhatsApp href={whatsappLink()} />
       </body>
     </html>
   );

@@ -1,23 +1,35 @@
 import type { MetadataRoute } from 'next';
-import { mainNav } from '@/config/site';
-import { getPosts } from '@/lib/blog';
+import { policyLinks } from '@/data/site';
+import { getCategories, getProducts } from '@/lib/catalog';
 import { absoluteUrl } from '@/lib/seo';
 
-/** Static pages + dynamic pages from the API. Revalidated with REVALIDATE_SECONDS via the fetch cache. */
+/** All indexable static pages + every category and product (from static data). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticPages: MetadataRoute.Sitemap = mainNav.map((item) => ({
-    url: absoluteUrl(item.href),
-    changeFrequency: item.href === '/' ? 'daily' : 'monthly',
-    priority: item.href === '/' ? 1 : 0.7,
-  }));
+  const [categories, products] = await Promise.all([getCategories(), getProducts()]);
 
-  const posts = await getPosts();
-  const postPages: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: absoluteUrl(`/blog/${post.slug}`),
-    lastModified: post.updated_at ?? post.published_at ?? undefined,
+  const staticPages: MetadataRoute.Sitemap = [
+    { url: absoluteUrl('/'), changeFrequency: 'daily', priority: 1 },
+    { url: absoluteUrl('/products'), changeFrequency: 'daily', priority: 0.9 },
+    { url: absoluteUrl('/business-guides'), changeFrequency: 'weekly', priority: 0.8 },
+    { url: absoluteUrl('/find-your-business'), changeFrequency: 'monthly', priority: 0.6 },
+    { url: absoluteUrl('/about'), changeFrequency: 'monthly', priority: 0.5 },
+    { url: absoluteUrl('/contact'), changeFrequency: 'monthly', priority: 0.5 },
+    { url: absoluteUrl('/faqs'), changeFrequency: 'monthly', priority: 0.5 },
+    ...policyLinks.map((p) => ({ url: absoluteUrl(p.href), changeFrequency: 'yearly' as const, priority: 0.2 })),
+  ];
+
+  const categoryPages: MetadataRoute.Sitemap = categories.map((c) => ({
+    url: absoluteUrl(`/category/${c.slug}`),
     changeFrequency: 'weekly',
-    priority: 0.6,
+    priority: 0.8,
   }));
 
-  return [...staticPages, ...postPages];
+  const productPages: MetadataRoute.Sitemap = products.map((p) => ({
+    url: absoluteUrl(`/product/${p.slug}`),
+    changeFrequency: 'weekly',
+    priority: 0.7,
+    images: [absoluteUrl(p.images[0].src)],
+  }));
+
+  return [...staticPages, ...categoryPages, ...productPages];
 }

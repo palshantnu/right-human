@@ -15,7 +15,7 @@ export async function GET(request: Request) {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: 72,
-          background: 'linear-gradient(135deg, #134e4a 0%, #0d9488 100%)',
+          background: 'linear-gradient(135deg, #0a3b2f 0%, #156f55 100%)',
           color: 'white',
         }}
       >

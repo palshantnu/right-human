@@ -14,7 +14,7 @@ export const siteConfig = {
   apiUrl: stripTrailingSlash(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'),
   locale: 'en_IN',
   language: 'en',
-  themeColor: '#0f766e',
+  themeColor: '#0f5a46',
   twitterHandle: process.env.NEXT_PUBLIC_TWITTER_HANDLE || undefined,
   socialLinks: envList(process.env.NEXT_PUBLIC_SOCIAL_LINKS),
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || undefined,
@@ -26,11 +26,3 @@ export const siteConfig = {
   trailingSlash: envBool(process.env.TRAILING_SLASH, false),
   googleSiteVerification: process.env.GOOGLE_SITE_VERIFICATION || undefined,
 } as const;
-
-/** Main navigation (also the static part of the sitemap). */
-export const mainNav = [
-  { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/contact', label: 'Contact' },
-] as const;

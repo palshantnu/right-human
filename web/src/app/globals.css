@@ -1,30 +1,125 @@
 @import 'tailwindcss';
 
+/*
+ * Right Human design tokens (see web/DESIGN.md).
+ * primary = deep green (trust, growth) · accent = saffron/burnt orange (offers, CTAs)
+ * neutrals = Tailwind slate · surface = light backgrounds behind products
+ */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-brand), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-900: #134e4a;
+  /* Primary — deep green */
+  --color-primary-50: #eef8f4;
+  --color-primary-100: #d5efe5;
+  --color-primary-200: #abddcb;
+  --color-primary-300: #78c5ab;
+  --color-primary-400: #45a785;
+  --color-primary-500: #23896a;
+  --color-primary-600: #156f55;
+  --color-primary-700: #0f5a46;
+  --color-primary-800: #0c4839;
+  --color-primary-900: #0a3b2f;
+
+  /* Accent — saffron / burnt orange (white text passes AA from 700 up) */
+  --color-accent-50: #fff7ed;
+  --color-accent-100: #ffedd5;
+  --color-accent-200: #fed7aa;
+  --color-accent-400: #fb923c;
+  --color-accent-500: #f97316;
+  --color-accent-600: #ea580c;
+  --color-accent-700: #c2410c;
+  --color-accent-800: #9a3412;
+
+  /* Surfaces & text */
+  --color-surface: #f5f8f6;        /* product / section backgrounds */
+  --color-surface-strong: #e9f0ec;
+  --color-ink: #10231c;            /* headings */
+  --color-whatsapp: #075e54;       /* WhatsApp CTA (white text AA) */
+  --color-whatsapp-light: #25d366;
+  --color-star: #e8a400;
+
+  /* Legacy alias used by the API-phase components */
+  --color-brand-50: var(--color-primary-50);
+  --color-brand-100: var(--color-primary-100);
+  --color-brand-500: var(--color-primary-500);
+  --color-brand-600: var(--color-primary-600);
+  --color-brand-700: var(--color-primary-700);
+  --color-brand-900: var(--color-primary-900);
+
+  /* Type scale (mobile first; step up at md:) */
+  --text-display: 2.5rem;
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.02em;
+  --text-h1: 2rem;
+  --text-h1--line-height: 1.18;
+  --text-h1--letter-spacing: -0.015em;
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 1.25;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h3: 1.125rem;
+  --text-h3--line-height: 1.35;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(16 35 28 / 0.04), 0 4px 16px rgb(16 35 28 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(16 35 28 / 0.06), 0 12px 28px rgb(16 35 28 / 0.1);
+  --shadow-bar: 0 -4px 16px rgb(16 35 28 / 0.08);
+
+  --animate-marquee-fade: fade-in 400ms ease-out;
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }
 
+@layer base {
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 body {
-  @apply bg-white font-sans text-slate-800 antialiased;
+  @apply bg-white font-sans text-body text-slate-700 antialiased;
 }
 
-/* Typography for HTML content coming from the CMS/API */
-.prose-content h2 { @apply mt-8 mb-3 text-2xl font-semibold text-slate-900; }
-.prose-content h3 { @apply mt-6 mb-2 text-xl font-semibold text-slate-900; }
+h1, h2, h3, h4 {
+  @apply text-ink;
+}
+
+/* Visible, consistent focus ring everywhere */
+:focus-visible {
+  outline: 2px solid var(--color-primary-600);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+}
+
+/* Hide scrollbars on horizontal rails (still scrollable by touch/keyboard/trackpad) */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Native <details> accordion: hide default marker */
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+
+@layer components {
+/* Long-form text (policies, about, CMS HTML) */
+.prose-content h2 { @apply mt-8 mb-3 text-h2 font-semibold; }
+.prose-content h3 { @apply mt-6 mb-2 text-h3 font-semibold; }
 .prose-content p { @apply my-4 leading-7; }
-.prose-content ul { @apply my-4 list-disc pl-6; }
-.prose-content ol { @apply my-4 list-decimal pl-6; }
-.prose-content a { @apply text-brand-700 underline; }
-.prose-content img { @apply my-6 h-auto max-w-full rounded-lg; }
-.prose-content blockquote { @apply my-6 border-l-4 border-brand-500 pl-4 italic text-slate-600; }
+.prose-content ul { @apply my-4 list-disc space-y-1 pl-6; }
+.prose-content ol { @apply my-4 list-decimal space-y-1 pl-6; }
+.prose-content a { @apply text-primary-700 underline underline-offset-2; }
+.prose-content img { @apply my-6 h-auto max-w-full rounded-xl; }
+.prose-content blockquote { @apply my-6 border-l-4 border-primary-500 pl-4 italic text-slate-600; }
+}

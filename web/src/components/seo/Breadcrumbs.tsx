@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Icon } from '@/components/icons/Icon';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { breadcrumbJsonLd, type BreadcrumbItem } from '@/lib/structured-data';
 
@@ -6,22 +7,22 @@ import { breadcrumbJsonLd, type BreadcrumbItem } from '@/lib/structured-data';
 export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
   return (
     <>
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
+      <nav aria-label="Breadcrumb" className="text-caption text-slate-500 md:text-small">
         <ol className="flex flex-wrap items-center gap-1">
           {items.map((item, index) => {
             const isLast = index === items.length - 1;
             return (
-              <li key={item.path} className="flex items-center gap-1">
+              <li key={item.path} className="flex min-w-0 items-center gap-1">
                 {isLast ? (
-                  <span aria-current="page" className="text-slate-700">
+                  <span aria-current="page" className="truncate font-medium text-slate-700">
                     {item.name}
                   </span>
                 ) : (
                   <>
-                    <Link href={item.path} className="hover:text-brand-700 hover:underline">
+                    <Link href={item.path} className="hover:text-primary-700 hover:underline">
                       {item.name}
                     </Link>
-                    <span aria-hidden="true">/</span>
+                    <Icon name="chevron-right" size={14} className="text-slate-400" />
                   </>
                 )}
               </li>
