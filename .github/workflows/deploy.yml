@@ -35,9 +35,16 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          # Clean up copy-paste damage: CRLF line endings and leading/trailing spaces
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | sed '/^$/d' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' > ~/.ssh/known_hosts
+          # Fail early with a clear message if the key is still broken
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null; then
+            echo "::error::VPS_SSH_KEY is not a valid private key (lines missing or wrapped). Re-copy it from the VPS."
+            exit 1
+          fi
+          echo "SSH key OK ($(ssh-keygen -l -f ~/.ssh/deploy_key | awk '{print $2}'))"
 
       - name: Run deploy.sh on the VPS
         env:
