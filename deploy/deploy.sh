@@ -27,6 +27,16 @@ git pull --ff-only origin "$BRANCH"
 log "Installing dependencies (npm ci)"
 npm ci --no-audit --no-fund
 
+# The web build (SSG/ISR) fetches data from the API, so the NEW API must be running
+# before the web build starts — otherwise new endpoints return 404 and the build fails.
+log "Reloading API first (web build reads from it)"
+pm2 startOrReload deploy/ecosystem.config.cjs --only api --update-env
+for i in $(seq 1 30); do
+  curl -fsS http://127.0.0.1:5000/api/health >/dev/null 2>&1 && { echo "api: up"; break; }
+  [[ $i -eq 30 ]] && echo "api: not healthy after 30s, continuing anyway"
+  sleep 1
+done
+
 log "Building web (Next.js standalone)"
 npm run build:web
 

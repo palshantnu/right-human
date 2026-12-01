@@ -59,13 +59,19 @@ export const getProduct = cache(async (variantId: string | number): Promise<Prod
 
 export const getVideos = cache(() => safe(() => apiGetData<HomeData['videos']>('/api/web/videos', { tags: ['catalog'] }), []));
 
-export const getSitemapEntries = cache(() =>
-  safe(() => apiGetData<{ products: { id: number; updated_at: string | null }[]; sections: string[]; categories: string[] }>('/api/web/sitemap', { tags: ['catalog'] }), {
-    products: [],
-    sections: [],
-    categories: [],
-  }),
-);
+type SitemapEntries = { products: { id: number; updated_at: string | null }[]; sections: string[]; categories: string[] };
+const EMPTY_SITEMAP: SitemapEntries = { products: [], sections: [], categories: [] };
+
+/** Used by generateStaticParams + sitemap.ts: never throws (not even on 404), so a missing
+ *  or older API can't break the build — pages are then rendered on demand (ISR). */
+export const getSitemapEntries = cache(async (): Promise<SitemapEntries> => {
+  try {
+    return await apiGetData<SitemapEntries>('/api/web/sitemap', { tags: ['catalog'] });
+  } catch (err) {
+    console.warn(`[catalog] sitemap unavailable: ${(err as Error).message}`);
+    return EMPTY_SITEMAP;
+  }
+});
 
 /** All sections (sub-categories) flattened from the menu, for chips and footer links */
 export async function getSections(): Promise<Section[]> {
