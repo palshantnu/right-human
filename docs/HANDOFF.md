@@ -21,7 +21,7 @@ Database dump for local testing: `humanrights.sql` (git-ignored). Live DB server
 | 0 | Monorepo base + static website UI | Done |
 | 1 | Old mobile-app API ported (`routes/api.php`, ~85 endpoints, same paths and JSON) | Done |
 | 2 | Website with full old functionality on real data | Done |
-| 3 | Admin panel (old Laravel Blade backend modules) | **Next — not started** |
+| 3 | Admin panel (old Laravel Blade backend modules) | **In progress** — Batch 1 done (see below) |
 
 Details:
 
@@ -78,11 +78,18 @@ Details:
 - Run API on port 5001 locally (macOS AirPlay uses 5000).
 - Local `node` is v26; project targets Node 22 (use Node 22 on the server).
 
-## Next: Phase 3 (admin panel)
+## Phase 3 (admin panel) — owner chose: ALL modules, orders first
 
-Old admin = Laravel Blade backend in `right human old/routes/web.php` (routes with `{name}` prefix) and
-controllers like `ProductController`, `OrderController`, `ManageSectionController`, `AdminCustomerController`,
-`CoupanController`, `LotteryPlanController`, `WebsiteSliderController`, `WebsiteBannerController`,
-`WebsiteContentController`, `UserController` (staff), `role` / `rolepermission` tables.
-Plan: first list every admin module and show it to the owner, then build module by module in `admin/`
-with `/api/admin/*` endpoints (JWT + `users.type` 1/4/5, later role permissions).
+Old admin = Laravel Blade backend in `right human old/routes/web.php` (routes with `{name}` prefix).
+API reference: `api/docs/ADMIN-API.md`. Sidebar (same items/order/permission rules as the old
+`layouts/admin.blade.php`): `admin/src/config/menu.js`; items marked `soon: true` show a placeholder page.
+Permissions: `rolepermission` JSON per user (type 1 = everything), enforced in API and UI.
+Admin theme uses the same brand colours as the website.
+
+| Batch | Modules | Status |
+| --- | --- | --- |
+| 1 | Login/permissions, sidebar, Dashboard, Orders (all/online/offline/POS list, search, detail, status + notify, track link, invoice print, assign staff, commission, delete), Tickets, Cancel Orders | Done |
+| 2 | Product (create/edit/variants/images/meta/status/specs), Manage Section, Product Categories | Next |
+| 3 | General Settings (Website Content, Whatsapp, Customer Care, Numbers), FAQs, Website Slider/Banner, Category Slider, Gallery, Payment Gateway, Notification | |
+| 4 | Customer/MLM/Wallet/Withdrawal, Employee, Role Permission, POS sale/bank/stock/alerts, Commission pages, Deeplinking, admin password change | |
+| 5 | Lottery, Vendors, Location, Coupons, Welcome/Shopping bonus, Subscription plans, Delivery pincodes, Return policy, Shipping content | |

@@ -106,6 +106,8 @@ export const config = Object.freeze({
       apiKey: str('FAST2SMS_API_KEY', ''),
       senderId: str('FAST2SMS_SENDER_ID', 'RIGTHU'),
       templateId: str('FAST2SMS_TEMPLATE_ID', '183076'),
+      // DLT template for admin order-status SMS (OrderController::orderprocess)
+      orderTemplateId: str('FAST2SMS_ORDER_TEMPLATE_ID', '188236'),
     },
     firebaseCredentialsPath: str('FIREBASE_CREDENTIALS_PATH', '')
       ? path.resolve(apiRoot, str('FIREBASE_CREDENTIALS_PATH', ''))

@@ -22,3 +22,18 @@ export function GuestRoute() {
   if (isAuthenticated && isAdmin) return <Navigate to="/" replace />;
   return <Outlet />;
 }
+
+/** Section guard: same rule as the sidebar item (any of `perm`, and users.type in `types`). */
+export function RequirePermission({ perm, types }) {
+  const { can, isType } = useAuth();
+  const allowed = (!perm || can(...perm)) && (!types || isType(...types));
+  if (!allowed) {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
+        <p className="text-base font-medium text-slate-800">You do not have access to this section.</p>
+        <p className="mt-2 text-sm text-slate-500">Ask the super admin to turn it on in Role Permission.</p>
+      </div>
+    );
+  }
+  return <Outlet />;
+}

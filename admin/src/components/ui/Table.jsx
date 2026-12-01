@@ -13,7 +13,7 @@ export function Table({ columns, rows, loading = false, emptyMessage = 'No recor
               <th
                 key={col.key}
                 scope="col"
-                className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 ${col.className ?? ''}`}
+                className={`px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 ${col.className ?? ''}`}
               >
                 {col.header}
               </th>
@@ -35,7 +35,7 @@ export function Table({ columns, rows, loading = false, emptyMessage = 'No recor
                 className={onRowClick ? 'cursor-pointer hover:bg-slate-50' : undefined}
               >
                 {columns.map((col) => (
-                  <td key={col.key} className={`whitespace-nowrap px-4 py-3 text-slate-700 ${col.className ?? ''}`}>
+                  <td key={col.key} className={`whitespace-nowrap px-3 py-3 text-slate-700 ${col.className ?? ''}`}>
                     {col.render ? col.render(row) : (row[col.key] ?? '—')}
                   </td>
                 ))}
