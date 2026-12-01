@@ -17,7 +17,7 @@ export function organizationJsonLd() {
     '@id': orgId,
     name: brand.name,
     url: absoluteUrl('/'),
-    logo: `${siteConfig.url}/icon.svg`,
+    logo: `${siteConfig.url}/images/brand/logo.png`,
     description: brand.description,
     sameAs,
     contactPoint: [
