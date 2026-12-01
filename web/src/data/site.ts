@@ -36,19 +36,22 @@ export const primaryNav: NavLink[] = [
 ];
 
 export const usefulLinks: NavLink[] = [
-  { label: 'About Us', href: '/about' },
-  { label: 'Contact Us', href: '/contact' },
-  { label: 'FAQs', href: '/faqs' },
+  { label: 'About Us', href: '/about-us' },
+  { label: 'Contact Us', href: '/contact-us' },
+  { label: 'FAQs', href: '/f-a-q-s' },
+  { label: 'Videos', href: '/videos' },
   { label: 'Business Guides', href: '/business-guides' },
-  { label: 'Find Your Business', href: '/find-your-business' },
-  { label: 'Your Account', href: '/account' },
-  { label: 'Cart', href: '/cart' },
+  { label: 'Your Account', href: '/user/dashboard' },
+  { label: 'Your Orders', href: '/user/dashboard?tab=orders' },
+  { label: 'Your Wishlist', href: '/wishlist' },
 ];
 
+/** Same URLs as the old Laravel site (they rank on Google). */
 export const policyLinks: NavLink[] = [
-  { label: 'Privacy Policy', href: '/privacy-policy' },
-  { label: 'Terms & Conditions', href: '/terms-and-conditions' },
-  { label: 'Refund Policy', href: '/refund-policy' },
-  { label: 'Shipping Policy', href: '/shipping-policy' },
-  { label: 'Cancellation Policy', href: '/cancellation-policy' },
+  { label: 'Privacy Policy', href: '/privacypolicy' },
+  { label: 'Terms & Conditions', href: '/termsconditionss' },
+  { label: 'Refund Policy', href: '/refundpolicy' },
+  { label: 'Shipping Policy', href: '/shippingpolicy' },
+  { label: 'Cancellation Policy', href: '/cancellationpolicy' },
+  { label: 'Delete Account', href: '/userdeleteview' },
 ];

@@ -3,11 +3,12 @@ import { Icon } from '@/components/icons/Icon';
 import { Accordion } from '@/components/ui/Accordion';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
-import type { Faq, Step } from '@/types/content';
+import { cleanHtml } from '@/lib/html';
+import type { Step } from '@/types/content';
 
 type Props = {
   reasons: { title: string; description: string; icon: Step['icon'] }[];
-  faqs: Faq[];
+  faqs: { question: string; answer: string }[];
 };
 
 export function WhyAndFaq({ reasons, faqs }: Props) {
@@ -29,11 +30,11 @@ export function WhyAndFaq({ reasons, faqs }: Props) {
           </ul>
         </div>
         <div>
-          <SectionHeader eyebrow="FAQs" title="Questions, answered" action={{ label: 'All FAQs', href: '/faqs' }} />
-          <Accordion items={faqs.map((f) => ({ title: f.question, content: <p>{f.answer}</p> }))} defaultOpenFirst />
+          <SectionHeader eyebrow="FAQs" title="Questions, answered" action={{ label: 'All FAQs', href: '/f-a-q-s' }} />
+          <Accordion items={faqs.map((f) => ({ title: f.question, content: <div className="whitespace-pre-line" dangerouslySetInnerHTML={{ __html: cleanHtml(f.answer) }} /> }))} defaultOpenFirst />
           <p className="mt-4 text-small text-slate-600">
             Still have questions?{' '}
-            <Link href="/contact" className="font-semibold text-primary-700 underline underline-offset-2">
+            <Link href="/contact-us" className="font-semibold text-primary-700 underline underline-offset-2">
               Contact us
             </Link>
           </p>

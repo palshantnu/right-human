@@ -1,47 +1,39 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { CategoryChips } from '@/components/catalog/CategoryChips';
-import { ProductGridView, SortableProductGrid } from '@/components/catalog/SortableProductGrid';
-import { Breadcrumbs } from '@/components/seo/Breadcrumbs';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { Container } from '@/components/ui/Container';
-import { getCategories, getProducts } from '@/lib/catalog';
+import { ListingPage } from '@/components/catalog/ListingPage';
+import { apiGetData } from '@/lib/api';
+import { getProductList, getSections } from '@/lib/catalog';
 import { buildMetadata } from '@/lib/seo';
-import { itemListJsonLd } from '@/lib/structured-data';
+import type { ProductList } from '@/types/catalog';
 
-export async function generateMetadata(): Promise<Metadata> {
+type Props = { searchParams: Promise<{ q?: string }> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { q } = await searchParams;
   return buildMetadata({
-    title: 'All Products: Business Machines, Raw Material & Guides',
-    description:
-      'Shop business machines, raw material and business guides from Right Human: filling machines, RO plants, ice candy kits, bingsu machines, batch code printers and more.',
+    title: q ? `Search results for “${q}”` : 'All Products: Business Machines, Raw Material & Guides',
+    description: 'Shop business machines, raw material and business guides from Right Human: filling machines, RO plants, ice candy kits, bingsu machines, batch code printers and more.',
     path: '/products',
+    noIndex: Boolean(q),
   });
 }
 
-export default async function ProductsPage() {
-  const [products, categories] = await Promise.all([getProducts(), getCategories()]);
-  const categoryNames = Object.fromEntries(categories.map((c) => [c.slug, c.shortName]));
-
+/** All products (+ header search via ?q=) */
+export default async function ProductsPage({ searchParams }: Props) {
+  const { q } = await searchParams;
+  const [list, sections] = await Promise.all([
+    q
+      ? apiGetData<ProductList>(`/api/web/products/new-arrival?q=${encodeURIComponent(q.slice(0, 100))}`, { revalidate: 60 }).catch(() => null)
+      : getProductList('new-arrival'),
+    getSections(),
+  ]);
   return (
-    <>
-      <JsonLd data={itemListJsonLd('All products', products)} />
-      <section className="border-b border-slate-200 bg-surface py-6 md:py-10">
-        <Container>
-          <Breadcrumbs items={[{ name: 'Home', path: '/' }, { name: 'All Products', path: '/products' }]} />
-          <h1 className="mt-3 text-h2 font-bold md:text-h1">All Products</h1>
-          <p className="mt-2 max-w-2xl text-small text-slate-600 md:text-body">
-            Machines, raw material and guides to start and grow your small business.
-          </p>
-          <div className="mt-5">
-            <CategoryChips categories={categories} active="all" />
-          </div>
-        </Container>
-      </section>
-      <Container className="py-6 md:py-10">
-        <Suspense fallback={<ProductGridView products={products} categoryNames={categoryNames} />}>
-          <SortableProductGrid products={products} categoryNames={categoryNames} />
-        </Suspense>
-      </Container>
-    </>
+    <ListingPage
+      title={q ? `Results for “${q}”` : 'All Products'}
+      intro={q ? undefined : 'Machines, raw material and guides to start and grow your small business.'}
+      path="/products"
+      active="all"
+      sections={sections}
+      items={list?.items ?? []}
+    />
   );
 }

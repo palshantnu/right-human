@@ -6,6 +6,7 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { StoreProvider } from '@/components/providers/StoreProvider';
 import { siteConfig } from '@/config/site';
 import { announcements } from '@/data/home';
 import { brand, whatsappLink } from '@/data/site';
@@ -62,14 +63,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <AnnouncementBar messages={announcements} />
-        <Header />
-        <main id="main" className="flex-1 pb-20 lg:pb-0">
-          {children}
-        </main>
-        <Footer />
-        <BottomNav />
-        <FloatingWhatsApp href={whatsappLink()} />
+        <StoreProvider>
+          <AnnouncementBar messages={announcements} />
+          <Header />
+          <main id="main" className="flex-1 pb-20 lg:pb-0">
+            {children}
+          </main>
+          <Footer />
+          <BottomNav />
+          <FloatingWhatsApp href={whatsappLink()} />
+        </StoreProvider>
       </body>
     </html>
   );

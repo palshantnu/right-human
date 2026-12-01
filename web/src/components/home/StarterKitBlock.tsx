@@ -44,7 +44,7 @@ export function StarterKitBlock({ kit }: { kit: StarterKit }) {
             <p className="mt-3 text-caption text-slate-500">* {kit.disclaimer}</p>
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button href={`/product/${kit.productSlug}`} variant="primary" size="lg">
+              <Button href={`/product/show/${kit.variantId}`} variant="primary" size="lg">
                 View combo
               </Button>
               <Button href={whatsappLink(`Hi Right Human, I want details about the ${kit.title}.`)} variant="whatsapp" size="lg">

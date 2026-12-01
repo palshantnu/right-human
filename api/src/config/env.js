@@ -67,7 +67,7 @@ export const config = Object.freeze({
     sanctumEnabled: bool('ENABLE_SANCTUM_TOKENS', true),
     sanctumExpirationMinutes: int('SANCTUM_EXPIRATION_MINUTES', 0),
     sanctumTokenableTypes: list('SANCTUM_TOKENABLE_TYPES', ['App\\Models\\User', 'App\\User']),
-    bcryptRounds: int('BCRYPT_ROUNDS', 12),
+    bcryptRounds: int('BCRYPT_ROUNDS', 10),
   },
 
   users: {
@@ -82,6 +82,33 @@ export const config = Object.freeze({
     rateLimitWindowMs: int('RATE_LIMIT_WINDOW_MINUTES', 15) * 60 * 1000,
     rateLimitMax: int('RATE_LIMIT_MAX', 1000),
     loginRateLimitMax: int('LOGIN_RATE_LIMIT_MAX', 20),
+  },
+
+  /**
+   * Compatibility layer for the old Laravel API (/api/* used by the live mobile app).
+   * Behaviour mirrors Laravel; the switches below exist to close known holes later.
+   */
+  legacy: {
+    // Base URL Laravel used for url() / asset() (old site domain)
+    appUrl: str('LEGACY_APP_URL', 'https://righthuman.in').replace(/\/+$/, ''),
+    timezone: str('APP_TIMEZONE', 'Asia/Kolkata'),
+    // Old Laravel public/ folder, served at /public/* (images, videos, pdfs the app loads)
+    publicPath: str('LEGACY_PUBLIC_PATH', '') ? path.resolve(apiRoot, str('LEGACY_PUBLIC_PATH', '')) : '',
+    // Laravel returned OTPs in API responses. Keep true until the app no longer reads them.
+    returnOtpInResponse: bool('LEGACY_RETURN_OTP_IN_RESPONSE', true),
+    // Strip password hashes / plaintext password_show / 2FA secrets from user rows in responses.
+    hideSensitiveUserFields: bool('LEGACY_HIDE_SENSITIVE_USER_FIELDS', true),
+    // buy-now returned the whole payment_gateways row including gateway_secret_key.
+    hideGatewaySecret: bool('LEGACY_HIDE_GATEWAY_SECRET', true),
+    rateLimitPerMinute: int('LEGACY_RATE_LIMIT_PER_MINUTE', 60),
+    fast2sms: {
+      apiKey: str('FAST2SMS_API_KEY', ''),
+      senderId: str('FAST2SMS_SENDER_ID', 'RIGTHU'),
+      templateId: str('FAST2SMS_TEMPLATE_ID', '183076'),
+    },
+    firebaseCredentialsPath: str('FIREBASE_CREDENTIALS_PATH', '')
+      ? path.resolve(apiRoot, str('FIREBASE_CREDENTIALS_PATH', ''))
+      : '',
   },
 
   storage: {

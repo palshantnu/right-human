@@ -1,5 +1,5 @@
 /** Homepage content. Product rails are driven by product tags in products.ts. */
-import type { BusinessTile, HeroSlide, NavLink, Step, StarterKit, TrustBadge } from '../types/content';
+import type { HeroSlide, NavLink, Step, StarterKit, TrustBadge } from '../types/content';
 
 export const announcements: string[] = [
   'Free setup training with every machine',
@@ -26,7 +26,7 @@ export const heroSlides: HeroSlide[] = [
     description: 'Filling machines, RO plants and complete combos with setup training and licensing guidance.',
     image: '/images/hero/hero-water.svg',
     imageAlt: 'Illustration of a water bottle filling line',
-    primaryCta: { label: 'Explore water machines', href: '/category/packaged-drinking-water' },
+    primaryCta: { label: 'Explore water machines', href: '/products/pouch-bottle-filling-machines-combo-2' },
   },
   {
     id: 'ice',
@@ -35,7 +35,7 @@ export const heroSlides: HeroSlide[] = [
     description: 'Kits from ₹3,200 and commercial snowflake machines for dessert counters.',
     image: '/images/hero/hero-ice.svg',
     imageAlt: 'Illustration of ice candies and a bingsu dessert',
-    primaryCta: { label: 'Explore ice businesses', href: '/category/ice-candy-ice-pop' },
+    primaryCta: { label: 'Explore ice businesses', href: '/products/ice-candy-kit' },
   },
 ];
 
@@ -46,20 +46,11 @@ export const howItWorks: Step[] = [
   { title: 'Training & start earning', description: 'Setup video, training and support to start production.', icon: 'graduation' },
 ];
 
-export const businessTiles: BusinessTile[] = [
-  { category: 'packaged-drinking-water', title: 'Packaged Drinking Water', tagline: 'Pouch & bottle units' },
-  { category: 'ice-candy-ice-pop', title: 'Ice Candy & Ice Pop', tagline: 'Start from home' },
-  { category: 'ice-snow-bingsu', title: 'Ice Snow & Bingsu', tagline: 'Dessert counters' },
-  { category: 'food-machines', title: 'Food Machines', tagline: 'Samosa, pasta & more' },
-  { category: 'packaging-printing', title: 'Packaging & Printing', tagline: 'Capping & batch codes' },
-  { category: 'raw-material', title: 'Raw Material', tagline: 'Flavours & essentials' },
-];
-
 export const starterKit: StarterKit = {
   eyebrow: 'Starter combo',
   title: 'Packaged Drinking Water Starter Combo',
   description: 'A ready-to-start water bottle unit: filling, capping and the support to get your first batch out.',
-  productSlug: '4-nozzle-water-bottle-combo',
+  variantId: 191, // 4 Nozzle Water Bottle Combo (/product/show/191)
   image: '/images/products/water-plant.svg',
   imageAlt: 'Water bottle filling combo with bottles ready for packing',
   included: [
@@ -91,7 +82,7 @@ export const guidesPromo = {
   description:
     'Compare hundreds of small business ideas with the process, machines, raw material, investment and profit margin, all in one guide.',
   points: ['399+ business ideas explained', 'Investment & margin for each', 'Machine and raw material lists', 'Formula books for recipes'],
-  productSlug: '399-business-complete-guide',
+  variantId: 101, // 399+ Business Complete Guide (/product/show/101)
   image: '/images/products/guide-book.svg',
   cta: { label: 'Explore business guides', href: '/business-guides' } satisfies NavLink,
 };

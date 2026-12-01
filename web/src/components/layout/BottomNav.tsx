@@ -10,13 +10,13 @@ const items: { href: string; label: string; icon: IconKey }[] = [
   { href: '/products', label: 'Shop', icon: 'grid' },
   { href: '/find-your-business', label: 'Find Business', icon: 'target' },
   { href: '/cart', label: 'Cart', icon: 'cart' },
-  { href: '/account', label: 'Account', icon: 'user' },
+  { href: '/user/dashboard', label: 'Account', icon: 'user' },
 ];
 
 /** Sticky mobile bottom navigation. Hidden on product pages (they have their own CTA bar). */
 export function BottomNav() {
   const pathname = usePathname();
-  if (pathname.startsWith('/product/')) return null;
+  if (pathname.startsWith('/product/show/') || pathname.startsWith('/product/checkout') || pathname.startsWith('/product/Directcheckout')) return null;
 
   return (
     <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-bar lg:hidden">

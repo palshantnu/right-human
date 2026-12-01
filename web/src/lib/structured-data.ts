@@ -2,12 +2,12 @@
 import { siteConfig } from '@/config/site';
 import { brand } from '@/data/site';
 import { absoluteUrl } from '@/lib/seo';
-import type { Category, Product } from '@/types/catalog';
-import type { Faq } from '@/types/content';
+import { productImage } from '@/lib/assets';
+import { textOnly } from '@/lib/html';
+import type { ProductCardData, ProductDetail } from '@/types/catalog';
 import type { Post } from '@/types/blog';
 
 const orgId = `${siteConfig.url}/#organization`;
-const toAbsolute = (src: string) => (src.startsWith('http') ? src : `${siteConfig.url}${src}`);
 
 export function organizationJsonLd() {
   const sameAs = [brand.playStoreUrl, ...brand.social.map((s) => s.url).filter(Boolean)];
@@ -55,44 +55,42 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
 }
 
 /**
- * Product with an Offer. aggregateRating is deliberately NOT included: the ratings in
- * src/data are samples. Add it only once ratings come from real customer reviews.
+ * Product with an Offer (no aggregateRating: there are no real reviews in the database).
  */
-export function productJsonLd(product: Product, category: Category | null) {
+export function productJsonLd(p: ProductDetail) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.name,
-    description: product.description,
-    sku: product.legacyId ? `RH-${product.legacyId}` : product.slug,
-    image: product.images.map((i) => toAbsolute(i.src)),
+    name: p.product.name,
+    description: textOnly(p.product.meta_description || p.product.description || p.product.name, 5000),
+    sku: `RH-${p.variant.id}`,
+    image: p.gallery.map((g) => productImage(g.file, `product/${g.folder}`)),
     brand: { '@type': 'Brand', name: brand.name },
-    ...(category ? { category: category.name } : {}),
     offers: {
       '@type': 'Offer',
-      url: absoluteUrl(`/product/${product.slug}`),
+      url: absoluteUrl(`/product/show/${p.variant.id}`),
       priceCurrency: 'INR',
-      price: product.price,
-      availability: product.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      price: p.variant.price,
+      availability: p.variant.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': orgId },
     },
   };
 }
 
-export function faqJsonLd(faqs: Faq[]) {
+export function faqJsonLd(faqs: { question: string; answer: string }[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: faqs.map((f) => ({
       '@type': 'Question',
       name: f.question,
-      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+      acceptedAnswer: { '@type': 'Answer', text: textOnly(f.answer, 2000) },
     })),
   };
 }
 
-export function itemListJsonLd(name: string, products: Product[]) {
+export function itemListJsonLd(name: string, products: ProductCardData[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -100,7 +98,7 @@ export function itemListJsonLd(name: string, products: Product[]) {
     itemListElement: products.map((p, index) => ({
       '@type': 'ListItem',
       position: index + 1,
-      url: absoluteUrl(`/product/${p.slug}`),
+      url: absoluteUrl(`/product/show/${p.variant_id}`),
       name: p.name,
     })),
   };

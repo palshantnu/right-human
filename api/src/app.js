@@ -4,6 +4,7 @@ import cors from 'cors';
 import compression from 'compression';
 import { config } from './config/env.js';
 import routes from './routes/index.js';
+import legacyRoutes from './routes/legacy.routes.js';
 import { apiLimiter } from './middlewares/rateLimiters.js';
 import { requestLogger } from './middlewares/requestLogger.js';
 import { notFoundHandler } from './middlewares/notFound.js';
@@ -36,10 +37,20 @@ export function createApp() {
     }),
   );
 
+  app.set('query parser', 'extended'); // PHP-style ?a[b]=c like $_GET
   app.use(compression());
+  app.use(requestLogger);
+
+  // Old Laravel public/ assets the mobile app loads (/public/images, /public/product, /public/videos).
+  if (config.legacy.publicPath) {
+    app.use('/public', express.static(config.legacy.publicPath, { index: false, dotfiles: 'deny', maxAge: '7d' }));
+  }
+
+  // Old Laravel API: parses its own body (Laravel rules), so it is mounted before the JSON parser.
+  app.use('/api', legacyRoutes);
+
   app.use(express.json({ limit: config.http.bodyLimit }));
   app.use(express.urlencoded({ extended: true, limit: config.http.bodyLimit }));
-  app.use(requestLogger);
 
   // Uploaded files: same URL path as Laravel's `php artisan storage:link` (/storage/...).
   app.use(

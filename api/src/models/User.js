@@ -30,6 +30,7 @@ const attributes = {
   email_verified_at: { type: DataTypes.DATE, allowNull: true },
   password: { type: DataTypes.STRING },
   remember_token: { type: DataTypes.STRING(100), allowNull: true },
+  deleted_at: { type: DataTypes.DATE, allowNull: true },
 };
 if (config.users.phoneColumn) {
   attributes[config.users.phoneColumn] = { type: DataTypes.STRING, allowNull: true };

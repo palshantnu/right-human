@@ -10,12 +10,13 @@ const isProduction = process.env.NODE_ENV === 'production';
 // Monorepo root: lets standalone tracing and Turbopack resolve the hoisted node_modules.
 const monorepoRoot = path.join(__dirname, '..');
 
-/** next/image may load /storage/** from the API and from the site itself (nginx proxies /storage). */
+/** next/image may load /storage/** and /public/** (old Laravel assets) from the API and the site itself. */
 type RemotePattern = NonNullable<NonNullable<NextConfig['images']>['remotePatterns']>[number];
 function remotePatterns(): RemotePattern[] {
   const origins = [
     process.env.NEXT_PUBLIC_API_URL,
     process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.NEXT_PUBLIC_ASSET_URL,
     ...envList(process.env.IMAGE_REMOTE_ORIGINS),
   ].filter(Boolean) as string[];
 
@@ -24,12 +25,14 @@ function remotePatterns(): RemotePattern[] {
     try {
       const url = new URL(origin);
       const extra = envList(process.env.IMAGE_REMOTE_ORIGINS).includes(origin);
-      patterns.set(url.origin + (extra ? '' : '/storage'), {
-        protocol: url.protocol.replace(':', '') as 'http' | 'https',
-        hostname: url.hostname,
-        port: url.port,
-        pathname: extra ? '/**' : '/storage/**',
-      });
+      for (const pathname of extra ? ['/**'] : ['/storage/**', '/public/**']) {
+        patterns.set(url.origin + pathname, {
+          protocol: url.protocol.replace(':', '') as 'http' | 'https',
+          hostname: url.hostname,
+          port: url.port,
+          pathname,
+        });
+      }
     } catch {
       // ignore malformed env values
     }

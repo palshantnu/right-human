@@ -4,29 +4,21 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { sortOptions, sortProducts } from '@/lib/catalog';
-import type { Product, ProductSort } from '@/types/catalog';
+import type { ProductCardData, ProductSort } from '@/types/catalog';
 
-type Props = { products: Product[]; categoryNames: Record<string, string> };
-
+type Props = { products: ProductCardData[] };
 const isSort = (v: string | null): v is ProductSort => sortOptions.some((o) => o.value === v);
 
-/** Product grid with a client-side sort (static data; becomes an API query later). */
-export function SortableProductGrid({ products, categoryNames }: Props) {
+export function SortableProductGrid({ products }: Props) {
   const params = useSearchParams();
   const initial = params.get('sort');
   const [sort, setSort] = useState<ProductSort>(isSort(initial) ? initial : 'featured');
   const sorted = useMemo(() => sortProducts(products, sort), [products, sort]);
-
-  return <ProductGridView products={sorted} categoryNames={categoryNames} sort={sort} onSortChange={setSort} />;
+  return <ProductGridView products={sorted} sort={sort} onSortChange={setSort} />;
 }
 
-/** Same markup without interactivity: used as the static/Suspense fallback. */
-export function ProductGridView({
-  products,
-  categoryNames,
-  sort = 'featured',
-  onSortChange,
-}: Props & { sort?: ProductSort; onSortChange?: (s: ProductSort) => void }) {
+/** Same markup without interactivity: static/Suspense fallback (keeps the full list in HTML). */
+export function ProductGridView({ products, sort = 'featured', onSortChange }: Props & { sort?: ProductSort; onSortChange?: (s: ProductSort) => void }) {
   return (
     <div>
       <div className="mb-5 flex items-center justify-between gap-3">
@@ -49,13 +41,17 @@ export function ProductGridView({
           </select>
         </label>
       </div>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
-        {products.map((product) => (
-          <li key={product.slug}>
-            <ProductCard product={product} categoryName={categoryNames[product.category]} headingLevel="h2" />
-          </li>
-        ))}
-      </ul>
+      {products.length ? (
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+          {products.map((product) => (
+            <li key={product.variant_id}>
+              <ProductCard product={product} headingLevel="h2" />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-2xl bg-surface p-8 text-center text-slate-600">No products found.</p>
+      )}
     </div>
   );
 }

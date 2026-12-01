@@ -1,35 +1,28 @@
 import type { MetadataRoute } from 'next';
-import { policyLinks } from '@/data/site';
-import { getCategories, getProducts } from '@/lib/catalog';
+import { getSitemapEntries, SPECIAL_LISTS } from '@/lib/catalog';
 import { absoluteUrl } from '@/lib/seo';
 
-/** All indexable static pages + every category and product (from static data). */
+/** Static pages + every product (/product/show/{id}), list (/products/{type}) and category (/category/{type}). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, products] = await Promise.all([getCategories(), getProducts()]);
+  const { products, sections, categories } = await getSitemapEntries();
+  const page = (path: string, changeFrequency: 'daily' | 'weekly' | 'monthly' | 'yearly', priority: number) => ({ url: absoluteUrl(path), changeFrequency, priority });
 
-  const staticPages: MetadataRoute.Sitemap = [
-    { url: absoluteUrl('/'), changeFrequency: 'daily', priority: 1 },
-    { url: absoluteUrl('/products'), changeFrequency: 'daily', priority: 0.9 },
-    { url: absoluteUrl('/business-guides'), changeFrequency: 'weekly', priority: 0.8 },
-    { url: absoluteUrl('/find-your-business'), changeFrequency: 'monthly', priority: 0.6 },
-    { url: absoluteUrl('/about'), changeFrequency: 'monthly', priority: 0.5 },
-    { url: absoluteUrl('/contact'), changeFrequency: 'monthly', priority: 0.5 },
-    { url: absoluteUrl('/faqs'), changeFrequency: 'monthly', priority: 0.5 },
-    ...policyLinks.map((p) => ({ url: absoluteUrl(p.href), changeFrequency: 'yearly' as const, priority: 0.2 })),
+  return [
+    page('/', 'daily', 1),
+    page('/products', 'daily', 0.9),
+    ...Object.keys(SPECIAL_LISTS).map((t) => page(`/products/${t}`, 'daily', 0.8)),
+    ...sections.map((s) => page(`/products/${s}`, 'weekly', 0.8)),
+    ...categories.map((c) => page(`/category/${c}`, 'weekly', 0.7)),
+    ...products.map((p) => ({
+      url: absoluteUrl(`/product/show/${p.id}`),
+      lastModified: p.updated_at ? new Date(p.updated_at.replace(' ', 'T')) : undefined,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+    page('/videos', 'weekly', 0.6),
+    page('/business-guides', 'weekly', 0.6),
+    page('/find-your-business', 'monthly', 0.5),
+    ...['/about-us', '/contact-us', '/f-a-q-s', '/terms-and-conditions', '/privacy-policy', '/return-policy'].map((p) => page(p, 'monthly', 0.4)),
+    ...['/privacypolicy', '/termsconditionss', '/refundpolicy', '/shippingpolicy', '/cancellationpolicy'].map((p) => page(p, 'yearly', 0.3)),
   ];
-
-  const categoryPages: MetadataRoute.Sitemap = categories.map((c) => ({
-    url: absoluteUrl(`/category/${c.slug}`),
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
-  const productPages: MetadataRoute.Sitemap = products.map((p) => ({
-    url: absoluteUrl(`/product/${p.slug}`),
-    changeFrequency: 'weekly',
-    priority: 0.7,
-    images: [absoluteUrl(p.images[0].src)],
-  }));
-
-  return [...staticPages, ...categoryPages, ...productPages];
 }

@@ -89,7 +89,9 @@ Only `.env.example` files are committed; real `.env` files are git-ignored.
 | `NODE_ENV` | `production` on servers |
 | `APP_URL` | Public API URL, used for `/storage/...` file URLs |
 | `TRUST_PROXY` | Number of proxies in front (nginx = `1`), for real client IPs |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_TIMEZONE` | Existing Laravel MySQL DB (`DB_TIMEZONE` = Laravel's `app.timezone` offset) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Existing Laravel database (`humanrights`) |
+| `DB_TIMEZONE` | MySQL session time zone. Keep `-07:00` (the old server's), otherwise all dates shift |
+| `LEGACY_*`, `APP_TIMEZONE`, `FAST2SMS_*`, `FIREBASE_CREDENTIALS_PATH` | Old-API compatibility settings, see `api/docs/LEGACY-API.md` |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | JWT signing (≥ 32 chars in production) |
 | `ENABLE_SANCTUM_TOKENS` | Accept legacy Laravel Sanctum tokens (`id\|plaintext`) |
 | `SANCTUM_EXPIRATION_MINUTES`, `SANCTUM_TOKENABLE_TYPES` | Mirror Laravel's `sanctum.expiration` and the `tokenable_type` values |
@@ -105,6 +107,7 @@ Only `.env.example` files are committed; real `.env` files are git-ignored.
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL (canonical tags, sitemap, OG) |
 | `NEXT_PUBLIC_API_URL` | Public API URL (browser calls, image URLs) |
+| `NEXT_PUBLIC_ASSET_URL` | Where old `public/` images are served (default: the API URL) |
 | `API_INTERNAL_URL` | API URL for server-side fetches (`http://localhost:5000`) |
 | `ALLOW_INDEXING` | `false` = staging (noindex everywhere). `true` only on the live domain |
 | `REVALIDATE_SECONDS` | ISR interval (default 300) |
@@ -137,16 +140,22 @@ validators/   zod schemas per route + rules.js (Laravel-style messages)
 utils/        response.js (ALL response shapes), password.js (bcrypt $2y$), pagination, logger
 ```
 
-**Endpoints (example module)**
+**Old Laravel API (mobile app)**: every route of the old `routes/api.php` (`/api/index`, `/api/login`,
+`/api/addtocart`, `/api/checkoutcart`, …) is ported with the same paths and response bodies.
+See **[api/docs/LEGACY-API.md](api/docs/LEGACY-API.md)** for how compatibility is kept, what was verified
+against the live server, intentional differences and security issues found.
+
+**Website API** (`/api/web/*`, OTP login → JWT): catalog, cart, wishlist, addresses, checkout with Razorpay,
+orders, wallet, MLM. See **[api/docs/WEBSITE-API.md](api/docs/WEBSITE-API.md)**.
+
+**Other new endpoints (admin)**
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
 | GET | `/api/health` | – | 200 with DB up, 503 when DB is down |
-| POST | `/api/login` | – | `email` **or** `phone` + `password` → JWT |
-| POST | `/api/logout` | Bearer | Deletes the Sanctum token row; JWT clients drop the token |
-| GET | `/api/me` | Bearer | `{ user, is_admin }` |
-| GET | `/api/user` | Bearer | Laravel's default route (see compatibility notes) |
-| POST | `/api/contact` | – | Validated example form endpoint (persisting is a TODO) |
+| POST | `/api/auth/login` | – | `email` **or** `phone` + `password` → JWT |
+| POST | `/api/auth/logout` | Bearer | Deletes the Sanctum token row; JWT clients drop the token |
+| GET | `/api/auth/me` | Bearer | `{ user, is_admin }` |
 | GET | `/api/admin/users?page=&per_page=&search=` | Admin | Laravel paginator shape |
 | POST | `/api/admin/uploads` | Admin | multipart `file` → `/storage/uploads/...` |
 
@@ -233,8 +242,7 @@ Compare these with real responses from the old Laravel API and adjust them in **
 5. **users table columns**: `USERS_PHONE_COLUMN`, `USERS_ROLE_COLUMN`, `ADMIN_ROLE_VALUES`.
    Add any other columns the app reads to `api/src/models/User.js`.
 6. **Sanctum**: `SANCTUM_TOKENABLE_TYPES` (`App\Models\User` vs `App\User`) and `SANCTUM_EXPIRATION_MINUTES`.
-7. **Dates**: serialized as Laravel 7+ ISO (`2024-01-31T10:15:00.000000Z`) in `utils/serializers.js`.
-   Set `DB_TIMEZONE` to the old `app.timezone` offset (e.g. `+05:30`).
+7. **Dates**: keep `DB_TIMEZONE=-07:00` (verified against the live API).
 8. **Pagination URLs** keep the query string (like `->withQueryString()`).
 9. **Every old route** used by the mobile app must exist with the same path and method.
 

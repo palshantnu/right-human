@@ -7,7 +7,7 @@ import { cn } from '@/components/ui/cn';
 /** Floating WhatsApp button on every page, kept clear of the mobile bottom bars. */
 export function FloatingWhatsApp({ href }: { href: string }) {
   const pathname = usePathname();
-  const onProduct = pathname.startsWith('/product/');
+  const onProduct = pathname.startsWith('/product/show/');
   return (
     <a
       href={href}

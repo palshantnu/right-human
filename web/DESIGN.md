@@ -79,36 +79,35 @@ Contrast: white on `primary-700` and on `accent-700` both pass AA for normal tex
 
 ## 4. Data
 
-All content lives in `src/data/` (`site.ts`, `categories.ts`, `products.ts`, `testimonials.ts`, `faqs.ts`,
+Catalog, prices, sliders, categories, FAQs and policy text now come from the database through the API
+(`/api/web/*`, read by `src/lib/catalog.ts`). `src/data/` keeps only design content (how-it-works steps,
+trust badges, hero fallback). The paragraph below describes the original static phase.
+
+All content lived in `src/data/` (`site.ts`, `categories.ts`, `products.ts`, `testimonials.ts`, `faqs.ts`,
 `home.ts`, `policies.ts`), typed by `src/types/catalog.ts` and `src/types/content.ts`. Pages read catalog data
 only through **`src/lib/catalog.ts`**, so moving to the API means changing that one file.
 
 Images are local placeholder SVGs in `public/images/` (`products/`, `categories/`, `hero/`, `people/`, `app/`).
 Replace them with real photos at the same paths, or point `images[].src` at new files.
 
-## 5. URLs: old site vs new routes
+## 5. URLs: same as the old site
 
-The old site's patterns are replaced by clean, keyword-bearing routes. Every old URL **301-redirects** to its new
-URL via `src/config/redirects.ts` (generated from `legacyId` / `legacySlugs` in the data files).
+The site keeps the old Laravel URLs, so Google rankings, shared links and app/notification links keep working
+without redirects:
 
-| Old URL (righthuman.in) | New URL |
+| Page | URL |
 | --- | --- |
-| `/product/show/<id>` | `/product/<slug>` (per product; unknown ids → `/products`) |
-| `/products/<category-slug>` (e.g. `ice-snow-machine-2`, `formula-book-2`) | `/category/<slug>` (mapping in `categories.ts`) |
-| `/products/new-arrival`, `/featured`, `/best` | `/products` |
-| `/products/today-deal` | `/products?sort=discount` |
-| `/about-us` | `/about` |
-| `/contact-us` | `/contact` |
-| `/f-a-q-s` | `/faqs` |
-| `/privacypolicy` | `/privacy-policy` |
-| `/termsconditionss` | `/terms-and-conditions` |
-| `/refundpolicy`, `/shippingpolicy`, `/cancellationpolicy` | `/refund-policy`, `/shipping-policy`, `/cancellation-policy` |
-| `/user/login` | `/login` |
-| `/user/dashboard`, `/wishlist` | `/account` |
-| `/cart` | `/cart` (unchanged) |
+| Product (variant) | `/product/show/{id}` · `/product/show/{id}/{staffId}` (staff referral; canonical is `/product/show/{id}`) |
+| Old colour/attribute links | `/product/show/color/{id}/…`, `/product/show/attribute/{id}/…` → redirect to `/product/show/{id}` |
+| Product lists | `/products/{today-deal \| featured \| best \| new-arrival \| section-slug}` |
+| Category | `/category/{cat_slug}` |
+| Cart / wishlist / checkout | `/cart`, `/wishlist`, `/product/checkout`, `/product/Directcheckout/{product_id}`, `/product/order/success/{id}` |
+| Account | `/user/login`, `/user/dashboard`, `/user/createmember`, `/userdeleteview` |
+| Content | `/about-us`, `/contact-us`, `/f-a-q-s`, `/terms-and-conditions`, `/privacy-policy`, `/return-policy`, `/videos` |
+| Policies | `/privacypolicy`, `/termsconditionss`, `/refundpolicy`, `/shippingpolicy`, `/cancellationpolicy` |
+| New pages | `/products` (all products + search), `/business-guides`, `/find-your-business` |
 
-Old categories were merged into the new business categories: `ice-cream` → Ice Candy & Ice Pop, and
-`right-human-machine` → Food Machines. Check these mappings before launch.
+Short aliases (`/about`, `/contact`, `/faqs`, `/login`, `/account`) 301 to the old URLs (`src/config/redirects.ts`).
 
 ## 6. SEO
 

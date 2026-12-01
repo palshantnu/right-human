@@ -6,66 +6,49 @@ import { GuidesPromo } from '@/components/home/GuidesPromo';
 import { HeroCarousel } from '@/components/home/HeroCarousel';
 import { HowItWorks } from '@/components/home/HowItWorks';
 import { ProductRail } from '@/components/home/ProductRail';
+import { SliderBanners } from '@/components/home/SliderBanners';
 import { StarterKitBlock } from '@/components/home/StarterKitBlock';
-import { SuccessStories } from '@/components/home/SuccessStories';
 import { TrustBadges } from '@/components/home/TrustBadges';
+import { VideoRail } from '@/components/home/VideoRail';
 import { WhyAndFaq } from '@/components/home/WhyAndFaq';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { faqs } from '@/data/faqs';
-import { businessTiles, guidesPromo, heroSlides, howItWorks, starterKit, trustBadges, whyRightHuman } from '@/data/home';
+import { guidesPromo, heroSlides, howItWorks, starterKit, trustBadges, whyRightHuman } from '@/data/home';
 import { brand } from '@/data/site';
-import { testimonials } from '@/data/testimonials';
-import { getCategories, getCategoryStartingPrice, getProduct, getProductsByTag } from '@/lib/catalog';
+import { getHome, getMenu, getPages, getProduct } from '@/lib/catalog';
 import { buildMetadata } from '@/lib/seo';
 import { faqJsonLd, organizationJsonLd, websiteJsonLd } from '@/lib/structured-data';
 
 export async function generateMetadata(): Promise<Metadata> {
+  const pages = await getPages();
   return buildMetadata({
-    title: `${brand.name} | Start Your Own Business With Small Investment`,
+    title: pages.meta.title || `${brand.name} | Build your own business with small investment`,
     absoluteTitle: true,
-    description: brand.description,
+    description: pages.meta.description || brand.description,
     path: '/',
   });
 }
 
 export default async function HomePage() {
-  const [categories, newArrivals, deals, bestSellers, guideProduct] = await Promise.all([
-    getCategories(),
-    getProductsByTag('new'),
-    getProductsByTag('deal'),
-    getProductsByTag('bestseller'),
-    getProduct(guidesPromo.productSlug),
-  ]);
-  const categoryNames = Object.fromEntries(categories.map((c) => [c.slug, c.shortName]));
-  const tiles = await Promise.all(
-    businessTiles.map(async (tile) => {
-      const category = categories.find((c) => c.slug === tile.category);
-      return {
-        slug: tile.category,
-        title: tile.title,
-        tagline: tile.tagline,
-        image: category?.image ?? '',
-        startingPrice: await getCategoryStartingPrice(tile.category),
-      };
-    }),
-  );
-  const homeFaqs = faqs.slice(0, 5);
+  const [home, menu, pages, guide] = await Promise.all([getHome(), getMenu(), getPages(), getProduct(guidesPromo.variantId).catch(() => null)]);
+  const sections = home.top_categories.length ? home.top_categories : menu.flatMap((c) => c.sections).slice(0, 12);
+  const faqs = pages.faqs.slice(0, 5);
 
   return (
     <>
-      <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqJsonLd(homeFaqs)]} />
-      <HeroCarousel slides={heroSlides} />
+      <JsonLd data={[organizationJsonLd(), websiteJsonLd(), ...(faqs.length ? [faqJsonLd(faqs)] : [])]} />
+      {home.sliders.length ? <SliderBanners sliders={home.sliders} /> : <HeroCarousel slides={heroSlides} />}
       <HowItWorks steps={howItWorks} title="Start your business in 4 steps" />
-      <BusinessTiles tiles={tiles} />
+      <BusinessTiles sections={sections} />
+      <ProductRail id="new-heading" eyebrow="Just launched" title="New Arrivals" products={home.new_arrival} action={{ label: 'View all', href: '/products/new-arrival' }} />
       <FindBusinessCta />
-      <ProductRail id="new-heading" eyebrow="Just launched" title="New Arrivals" products={newArrivals} categoryNames={categoryNames} action={{ label: 'View all', href: '/products' }} />
-      <ProductRail id="deals-heading" eyebrow="Limited-time prices" title="Today’s Deals" products={deals} categoryNames={categoryNames} action={{ label: 'View all', href: '/products?sort=discount' }} tinted />
-      <ProductRail id="best-heading" eyebrow="Most loved" title="Best Sellers" products={bestSellers} categoryNames={categoryNames} action={{ label: 'View all', href: '/products' }} />
+      <ProductRail id="deals-heading" eyebrow="Limited-time prices" title="Today’s Deals" products={home.today_deal} action={{ label: 'View all', href: '/products/today-deal' }} tinted />
+      <ProductRail id="best-heading" eyebrow="Most loved" title="Best Sellers" products={home.best} action={{ label: 'View all', href: '/products/best' }} />
+      <ProductRail id="featured-heading" eyebrow="Handpicked" title="Featured Products" products={home.featured} action={{ label: 'View all', href: '/products/featured' }} tinted />
       <StarterKitBlock kit={starterKit} />
       <TrustBadges badges={trustBadges} />
-      <SuccessStories stories={testimonials} />
-      <GuidesPromo promo={guidesPromo} product={guideProduct} />
-      <WhyAndFaq reasons={whyRightHuman} faqs={homeFaqs} />
+      <VideoRail videos={home.videos} />
+      <GuidesPromo promo={guidesPromo} product={guide} />
+      <WhyAndFaq reasons={whyRightHuman} faqs={faqs} />
       <AppBanner />
     </>
   );

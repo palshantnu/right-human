@@ -1,5 +1,3 @@
-import type { CategorySlug } from './catalog';
-
 export type NavLink = { label: string; href: string };
 
 export type Testimonial = {
@@ -40,13 +38,12 @@ export type Step = { title: string; description: string; icon: IconName };
 
 export type TrustBadge = { title: string; description: string; icon: IconName };
 
-export type BusinessTile = { category: CategorySlug; title: string; tagline: string };
-
 export type StarterKit = {
   eyebrow: string;
   title: string;
   description: string;
-  productSlug: string;
+  /** product page = /product/show/{variantId} */
+  variantId: number;
   image: string;
   imageAlt: string;
   included: string[];

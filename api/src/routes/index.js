@@ -5,14 +5,14 @@
 import { Router } from 'express';
 import { health } from '../controllers/health.controller.js';
 import authRoutes from './auth.routes.js';
-import contactRoutes from './contact.routes.js';
 import adminRoutes from './admin.routes.js';
+import webRoutes from './web.routes.js';
 
 const router = Router();
 
 router.get('/health', health);
 router.use('/', authRoutes);
-router.use('/', contactRoutes);
 router.use('/admin', adminRoutes);
+router.use('/web', webRoutes);
 
 export default router;

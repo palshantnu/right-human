@@ -1,3 +1,8 @@
+# Old Laravel project + DB dump: local reference only, never commit
+/right human old/
+/humanrights.sql
+*.sql
+
 # Dependencies
 node_modules/
 

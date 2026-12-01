@@ -1,0 +1,41 @@
+/** Website OTP login (UserLoginController loginpost / verifypost) → JWT. OTP is never returned. */
+import { AppError } from '../../utils/AppError.js';
+import { exists, first, insert, update } from '../../utils/legacy/db.js';
+import { now, rand } from '../../utils/legacy/php.js';
+import { signAccessToken } from '../token.service.js';
+import { sendOtpSms } from '../legacy/sms.service.js';
+
+const OTP_TTL_MINUTES = 10;
+
+export async function sendOtp(mobile) {
+  const otp = rand(100000, 999999);
+  const ts = now();
+  if (await exists('select * from `otp` where `mobile` = ?', [mobile])) {
+    await update('otp', { otp, status: 1, updated_at: ts, created_at: ts }, '`mobile` = ?', [mobile]);
+  } else {
+    await insert('otp', { mobile, otp, status: 1, updated_at: ts, created_at: ts });
+  }
+  const sms = await sendOtpSms(mobile, otp).catch(() => null);
+  if (!sms?.return) throw new AppError('Failed to send OTP. Please try again.', 502);
+  return { sent: true };
+}
+
+export async function verifyOtp(mobile, otp) {
+  const record = await first(
+    'select * from `otp` where `mobile` = ? and `otp` = ? and `status` = 1 and `updated_at` >= ?',
+    [mobile, otp, now(-OTP_TTL_MINUTES)],
+  );
+  if (!record) throw new AppError('Invalid or expired OTP.', 401);
+  await update('otp', { status: 0, updated_at: now() }, '`id` = ?', [record.id]);
+
+  let user = await first('select * from `users` where `phone` = ?', [mobile]);
+  if (!user) {
+    const ts = now();
+    await insert('users', { phone: mobile, status: 1, type: 0, created_at: ts, updated_at: ts });
+    user = await first('select * from `users` where `phone` = ?', [mobile]);
+  } else if (Number(user.status) !== 1 || user.deleted_at) {
+    throw new AppError('Your account has been deactivated.', 403);
+  }
+  const { token, expiresIn } = signAccessToken(user);
+  return { token, token_type: 'Bearer', expires_in: expiresIn, user: { id: user.id, name: user.name, email: user.email, phone: user.phone } };
+}

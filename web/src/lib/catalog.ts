@@ -1,58 +1,85 @@
 /**
- * ─────────────────────────────────────────────────────────────────────────────
- *  CATALOG DATA ACCESS — the one file to change when moving to the API.
- *  Pages and components never import src/data/products|categories directly.
- *  Every function is async so callers already await, like real API calls.
- * ─────────────────────────────────────────────────────────────────────────────
+ * Catalog data access for server components (ISR). All data comes from the API
+ * (/api/web/*); failures return empty data so builds and pages never crash.
  */
-import { categories } from '@/data/categories';
-import { products } from '@/data/products';
-import type { Category, CategorySlug, Product, ProductSort } from '@/types/catalog';
+import { cache } from 'react';
+import { ApiError, apiGetData } from '@/lib/api';
+import type { HomeData, MenuCategory, PagesData, ProductCardData, ProductDetail, ProductList, ProductSort, Section } from '@/types/catalog';
 
-export async function getCategories(): Promise<Category[]> {
-  return categories;
+async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) throw err;
+    console.warn(`[catalog] ${(err as Error).message}`);
+    return fallback;
+  }
 }
 
-export async function getCategory(slug: string): Promise<Category | null> {
-  return categories.find((c) => c.slug === slug) ?? null;
+const EMPTY_HOME: HomeData = { sliders: [], top_categories: [], product_categories: [], featured: [], today_deal: [], best: [], new_arrival: [], videos: [], website: null };
+
+export const getHome = cache(() => safe(() => apiGetData<HomeData>('/api/web/home', { tags: ['catalog'] }), EMPTY_HOME));
+export const getMenu = cache(() => safe(() => apiGetData<MenuCategory[]>('/api/web/menu', { tags: ['catalog'] }), []));
+export const getPages = cache(() =>
+  safe(() => apiGetData<PagesData>('/api/web/pages', { tags: ['pages'] }), {
+    about_us: null, contact: { email: null, phone: null, address: null }, privacy_policy: null, return_policy: null,
+    terms: null, vendor_terms: null, social: {}, play_store_link: null, meta: { title: null, description: null, keywords: null }, faqs: [],
+  } as PagesData),
+);
+
+/** /products/{type} — returns null when the section slug does not exist (404 page) */
+export const getProductList = cache(async (type: string): Promise<ProductList | null> => {
+  try {
+    return await apiGetData<ProductList>(`/api/web/products/${encodeURIComponent(type)}`, { tags: ['catalog'] });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    console.warn(`[catalog] ${(err as Error).message}`);
+    return { type, title: 'Products', section: null, items: [] };
+  }
+});
+
+export const getCategory = cache(async (slug: string): Promise<(Section & { sections: Section[] }) | null> => {
+  try {
+    return await apiGetData(`/api/web/category/${encodeURIComponent(slug)}`, { tags: ['catalog'] });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    console.warn(`[catalog] ${(err as Error).message}`);
+    return null;
+  }
+});
+
+export const getProduct = cache(async (variantId: string | number): Promise<ProductDetail | null> => {
+  try {
+    return await apiGetData<ProductDetail>(`/api/web/product/${encodeURIComponent(String(variantId))}`, { tags: ['catalog'] });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+});
+
+export const getVideos = cache(() => safe(() => apiGetData<HomeData['videos']>('/api/web/videos', { tags: ['catalog'] }), []));
+
+export const getSitemapEntries = cache(() =>
+  safe(() => apiGetData<{ products: { id: number; updated_at: string | null }[]; sections: string[]; categories: string[] }>('/api/web/sitemap', { tags: ['catalog'] }), {
+    products: [],
+    sections: [],
+    categories: [],
+  }),
+);
+
+/** All sections (sub-categories) flattened from the menu, for chips and footer links */
+export async function getSections(): Promise<Section[]> {
+  return (await getMenu()).flatMap((c) => c.sections);
 }
 
-export async function getProducts(): Promise<Product[]> {
-  return products;
+// ── pure helpers (client-safe) ──────────────────────────────────────────────
+
+export function discountPercent(p: { price: number; mrp: number }): number {
+  if (!p.mrp || p.mrp <= p.price) return 0;
+  return Math.round(((p.mrp - p.price) / p.mrp) * 100);
 }
 
-export async function getProduct(slug: string): Promise<Product | null> {
-  return products.find((p) => p.slug === slug) ?? null;
-}
-
-export async function getProductsByCategory(slug: CategorySlug): Promise<Product[]> {
-  return products.filter((p) => p.category === slug);
-}
-
-export async function getProductsByTag(tag: Product['tags'][number], limit = 8): Promise<Product[]> {
-  return products.filter((p) => p.tags.includes(tag)).slice(0, limit);
-}
-
-export async function getRelatedProducts(product: Product, limit = 8): Promise<Product[]> {
-  const sameCategory = products.filter((p) => p.category === product.category && p.slug !== product.slug);
-  const others = products.filter((p) => p.category !== product.category && p.tags.includes('bestseller'));
-  return [...sameCategory, ...others].slice(0, limit);
-}
-
-/** Lowest selling price in a category (for "from ₹X" labels). */
-export async function getCategoryStartingPrice(slug: CategorySlug): Promise<number | null> {
-  const prices = products.filter((p) => p.category === slug).map((p) => p.price);
-  return prices.length ? Math.min(...prices) : null;
-}
-
-// ── pure helpers (safe in client components) ─────────────────────────────────
-
-export function discountPercent(product: Pick<Product, 'price' | 'mrp'>): number {
-  if (!product.mrp || product.mrp <= product.price) return 0;
-  return Math.round(((product.mrp - product.price) / product.mrp) * 100);
-}
-
-export function sortProducts(list: Product[], sort: ProductSort): Product[] {
+export function sortProducts(list: ProductCardData[], sort: ProductSort): ProductCardData[] {
   const copy = [...list];
   switch (sort) {
     case 'price-asc':
@@ -60,9 +87,7 @@ export function sortProducts(list: Product[], sort: ProductSort): Product[] {
     case 'price-desc':
       return copy.sort((a, b) => b.price - a.price);
     case 'discount':
-      return copy.sort((a, b) => discountPercent(b) - discountPercent(a));
-    case 'rating':
-      return copy.sort((a, b) => b.rating - a.rating);
+      return copy.sort((a, b) => b.discount - a.discount);
     default:
       return copy;
   }
@@ -73,5 +98,12 @@ export const sortOptions: { value: ProductSort; label: string }[] = [
   { value: 'price-asc', label: 'Price: Low to High' },
   { value: 'price-desc', label: 'Price: High to Low' },
   { value: 'discount', label: 'Biggest Discount' },
-  { value: 'rating', label: 'Top Rated' },
 ];
+
+export const productHref = (variantId: number | string) => `/product/show/${variantId}`;
+export const SPECIAL_LISTS: Record<string, string> = {
+  'new-arrival': 'New Arrivals',
+  'today-deal': "Today's Deals",
+  best: 'Best Sellers',
+  featured: 'Featured Products',
+};

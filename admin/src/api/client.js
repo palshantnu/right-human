@@ -24,7 +24,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status;
-    const isLoginRequest = error.config?.url?.includes('/api/login');
+    const isLoginRequest = error.config?.url?.includes('/api/auth/login');
 
     if (status === 401 && !isLoginRequest) {
       tokenStorage.clear();
