@@ -49,3 +49,39 @@ Backend for the new admin panel (`admin/`), ported from the old Laravel Blade ba
   most tickets could not be closed. Now: open (either spelling) ↔ `closed`.
 - Order detail returns both total sets the old pages computed (`screen_totals` = order page, `invoice_totals` = print
   page) because they differed (qty-multiplied subtotal and advance only for `liststatus = 1` on screen).
+
+## Batch 2–5 — every other module of the old sidebar
+
+Scope (owner, 1 Dec 2026): exactly the old sidebar. **Not ported:** MLM / referral / wallet / withdrawals, lottery,
+vendors, location, coupons, bonuses, subscription plans, banners, category slider, delivery pincodes (hidden in the old
+panel and not wanted).
+
+Uploads are written to `LEGACY_PUBLIC_PATH/<same folder as Laravel>` (e.g. `images/sliders`, `product/images1`), so the
+website, the app and old image URLs keep working. Requests with files are `multipart/form-data`.
+
+| Section | Endpoints | Permission |
+| --- | --- | --- |
+| FAQs, Website Slider, Gallery, Notification, Add Bank, Sections | `GET/POST /r/:resource`, `GET/POST/DELETE /r/:resource/:id`, `PATCH /r/:resource/:id/status` — resources: `faqs`, `website-sliders`, `gallery`, `notifications`, `banks`, `section-categories` (see `services/admin/resources.js`) | `faqs`, `websiteslider`, `gallery`, `notification`, `possale`, `managesection` |
+| Website Content / Manage Whatsapp / Customer Care / Manage Numbers / Payment Gateway | `GET/POST /settings/{website-content,whatsapp,customer-care,numbers,payment-gateway}` | `websitecontent`, `managewhatsapp`, `customercare`, `managenumber`, `paymentgateway` |
+| Change password (super admin login, user id 1) | `POST /settings/password` | type 1 |
+| Product Categories (tree) | `GET /sections/:id/tree`, `GET /categories/:id`, `GET /categories/:id/child-defaults`, `POST /categories`, `POST /categories/:id`, `PATCH /categories/:id/status`, `DELETE /categories/:id`, `DELETE /category-items/{brand,attribute,specification}/:id` | `managesection` or `productcategories` |
+| Product | `GET /products?q=&page=`, `GET/POST /products/:id`, `POST /products`, `PATCH /products/:id/status`, `POST /products/:id/show-on`, `POST /products/:id/meta`, `DELETE /products/:id` | `product` |
+| Pos Sale | `POST /pos/orders` (JSON, see `services/admin/pos.service.js`), `GET /pos/customer?phone=`, `POST /stock`, `GET /stock-alerts` | `possale` |
+| Customer | `GET /customers?q=&page=`, `PATCH /customers/:id/status`, `DELETE /customers/:id` | `customer` |
+| Employee | `GET /employees[?role=4\|5]`, `POST /employees`, `POST /employees/:id`, `DELETE /employees/:id` | `employee` |
+| Role Permission | `GET /role-permissions?user_id=`, `POST /role-permissions` | type 1 |
+| Commission | `GET /commission/excel`, `GET /commission/bank-statement`, `GET /commission/staff` (staff: own only) | any admin |
+| Selects | `GET /options/{sections,categories,products}` | any admin |
+
+### Changes from the old behaviour (bugs / security)
+
+- Plain-text passwords (`users.password_show`) are no longer written; employee/admin password changes clear it.
+  Editing an employee without a new password keeps the old one (the old form re-hashed an empty password).
+- Payment gateway secret is never sent to the browser; empty = keep the saved secret.
+- Product create: the old code sent a push through Google's retired legacy FCM API (it no longer delivered).
+  Use **Notification** to announce new products.
+- Product images are stored as uploaded (the old Intervention resize to 330×500 is not repeated).
+- Category delete refuses while sub categories exist (the old code left them orphaned); deleting an attribute no
+  longer deletes product variants (the old cascade matched every simple product, which all use `attribute_id = 1`).
+- Website Slider update / category settings work as before; customer list, product list are paginated with search.
+- Staff deeplink = `VITE_WEBSITE_URL/product/show/{variant}/{staff id}` (as before).

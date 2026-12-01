@@ -25,3 +25,32 @@ export const adminApi = {
   ticketAssign: (id, assignedTo) => api.post(`/api/admin/tickets/${id}/assign`, { assigned_to: assignedTo }).then(message),
   deleteTicket: (id) => api.delete(`/api/admin/tickets/${id}`).then(message),
 };
+
+/** FormData from a plain object: File values become uploads, arrays become key[] entries, null/undefined are skipped. */
+export function toFormData(values) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(values)) {
+    if (v === undefined || v === null) continue;
+    if (Array.isArray(v)) v.forEach((item) => fd.append(`${k}[]`, item));
+    else if (typeof v === 'boolean') fd.append(k, v ? '1' : '0');
+    else fd.append(k, v);
+  }
+  return fd;
+}
+
+const data = (r) => r.data;
+
+/** Generic module endpoints (see api/src/routes/admin.routes.js). */
+export const modApi = {
+  list: (resource, params) => api.get(`/api/admin/r/${resource}`, { params }).then(unwrap),
+  create: (resource, values) => api.post(`/api/admin/r/${resource}`, toFormData(values)).then(data),
+  update: (resource, id, values) => api.post(`/api/admin/r/${resource}/${id}`, toFormData(values)).then(data),
+  status: (resource, id, status) => api.patch(`/api/admin/r/${resource}/${id}/status`, { status }).then(message),
+  remove: (resource, id) => api.delete(`/api/admin/r/${resource}/${id}`).then(message),
+
+  get: (path, params) => api.get(`/api/admin/${path}`, { params }).then(unwrap),
+  post: (path, body) => api.post(`/api/admin/${path}`, body).then(data),
+  postForm: (path, values) => api.post(`/api/admin/${path}`, toFormData(values)).then(data),
+  patch: (path, body) => api.patch(`/api/admin/${path}`, body).then(message),
+  del: (path) => api.delete(`/api/admin/${path}`).then(message),
+};

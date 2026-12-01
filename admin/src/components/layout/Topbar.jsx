@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
 
 /** Top bar: order search (old navbar "search_order": phone / order number / track number) + logout. */
 export function Topbar({ onMenuClick }) {
-  const { session, logout, can } = useAuth();
+  const { session, logout, can, isType } = useAuth();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
 
@@ -52,6 +52,11 @@ export function Topbar({ onMenuClick }) {
       ) : null}
       <div className="ml-auto flex items-center gap-4">
         <span className="hidden text-sm text-slate-600 md:inline">{session?.user?.name}</span>
+        {isType('1') ? (
+          <Link to="/change-password" className="hidden text-sm text-slate-600 hover:text-brand-600 sm:inline">
+            Change password
+          </Link>
+        ) : null}
         <Button variant="secondary" size="sm" onClick={handleLogout}>
           Logout
         </Button>

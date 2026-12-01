@@ -6,6 +6,8 @@ import { Router } from 'express';
 import * as users from '../controllers/user.controller.js';
 import * as uploads from '../controllers/upload.controller.js';
 import * as panel from '../controllers/admin/panel.controller.js';
+import * as m from '../controllers/admin/modules.controller.js';
+import { adminMultipart } from '../services/admin/files.js';
 import { authenticate } from '../middlewares/auth.js';
 import { requireAdmin } from '../middlewares/role.js';
 import { loadPermissions, requirePermission as can, requireType } from '../middlewares/adminPermission.js';
@@ -15,7 +17,8 @@ import { listUsersSchema } from '../validators/user.validator.js';
 
 const router = Router();
 
-router.use(authenticate, requireAdmin, loadPermissions);
+// multipart/form-data (image uploads) is parsed for every admin route; JSON bodies are untouched
+router.use(authenticate, requireAdmin, loadPermissions, adminMultipart);
 
 router.get('/session', panel.session);
 // Old dashboard showed the totals only to the super admin
@@ -39,6 +42,72 @@ router.get('/tickets', panel.ticketList);
 router.patch('/tickets/:id/status', panel.ticketStatus);
 router.post('/tickets/:id/assign', requireType('1', '5'), panel.ticketAssign);
 router.delete('/tickets/:id', requireType('1', '5'), panel.ticketDestroy);
+
+// Simple modules (FAQs, Website Slider, Gallery, Section, Notification, Banks) — see services/admin/resources.js
+router.get('/r/:resource', m.resourceList);
+router.get('/r/:resource/:id', m.resourceShow);
+router.post('/r/:resource', m.resourceCreate);
+router.post('/r/:resource/:id', m.resourceUpdate);
+router.patch('/r/:resource/:id/status', m.resourceStatus);
+router.delete('/r/:resource/:id', m.resourceDelete);
+
+// General Settings
+router.get('/settings/website-content', can('websitecontent'), m.websiteContent);
+router.post('/settings/website-content', can('websitecontent'), m.saveWebsiteContent);
+router.get('/settings/whatsapp', can('managewhatsapp'), m.whatsapp);
+router.post('/settings/whatsapp', can('managewhatsapp'), m.saveWhatsapp);
+router.get('/settings/customer-care', can('customercare'), m.customerCare);
+router.post('/settings/customer-care', can('customercare'), m.saveCustomerCare);
+router.get('/settings/numbers', can('managenumber'), m.infoNumber);
+router.post('/settings/numbers', can('managenumber'), m.saveInfoNumber);
+router.get('/settings/payment-gateway', can('paymentgateway'), m.paymentGateway);
+router.post('/settings/payment-gateway', can('paymentgateway'), m.savePaymentGateway);
+router.post('/settings/password', requireType('1'), m.changePassword);
+
+// Manage Section (category tree under each section)
+router.get('/options/categories', m.categoryOptions);
+router.get('/options/sections', m.sectionOptions);
+router.get('/options/products', m.productOptions);
+router.get('/sections/:sectionId/tree', can('managesection', 'productcategories'), m.sectionTree);
+router.get('/categories/:id', can('managesection', 'productcategories'), m.sectionNode);
+router.get('/categories/:id/child-defaults', can('managesection', 'productcategories'), m.childDefaults);
+router.post('/categories', can('managesection', 'productcategories'), m.createSection);
+router.post('/categories/:id', can('managesection', 'productcategories'), m.updateSection);
+router.patch('/categories/:id/status', can('managesection', 'productcategories'), m.sectionStatus);
+router.delete('/categories/:id', can('managesection', 'productcategories'), m.deleteSection);
+router.delete('/category-items/:kind/:id', can('managesection', 'productcategories'), m.deleteSectionChild);
+
+// Product
+router.get('/products', can('product'), m.productList);
+router.get('/products/:id', can('product'), m.productShow);
+router.post('/products', can('product'), m.productCreate);
+router.post('/products/:id', can('product'), m.productUpdate);
+router.patch('/products/:id/status', can('product'), m.productStatus);
+router.post('/products/:id/show-on', can('product'), m.productShowOn);
+router.post('/products/:id/meta', can('product'), m.productMeta);
+router.delete('/products/:id', can('product'), m.productDelete);
+
+// Pos Sale
+router.get('/pos/customer', can('possale'), m.posCustomer);
+router.post('/pos/orders', can('possale'), m.posCreate);
+router.post('/stock', can('possale'), m.addStock);
+router.get('/stock-alerts', can('possale'), m.stockAlerts);
+
+// Customer / Employee / Role Permission
+router.get('/customers', can('customer'), m.customers);
+router.patch('/customers/:id/status', can('customer'), m.customerStatus);
+router.delete('/customers/:id', can('customer'), m.customerDelete);
+router.get('/employees', can('employee'), m.employees);
+router.post('/employees', can('employee'), m.employeeCreate);
+router.post('/employees/:id', can('employee'), m.employeeUpdate);
+router.delete('/employees/:id', can('employee'), m.employeeDelete);
+router.get('/role-permissions', requireType('1'), m.permissions);
+router.post('/role-permissions', requireType('1'), m.savePermissions);
+
+// Commission (old sidebar showed it to every admin; staff only see their own staff commission)
+router.get('/commission/excel', m.excelCommission);
+router.get('/commission/bank-statement', m.bankStatement);
+router.get('/commission/staff', m.staffCommission);
 
 router.get('/users', validate(listUsersSchema), users.index);
 router.post('/uploads', uploadSingle('file', { folder: 'uploads', mimes: IMAGE_MIMES }), uploads.store);
