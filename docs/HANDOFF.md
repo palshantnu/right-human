@@ -1,0 +1,88 @@
+# Right Human — project handoff (as of 1 Dec 2026)
+
+Read this first when continuing the work in a new Claude session.
+Owner communicates in Hinglish; reply in Hinglish.
+
+## Goal
+
+Replace the old Laravel project (`right human old/`, local reference only, git-ignored) with:
+
+- `api/` — Node 22 + Express 5 (+ Sequelize/mysql2) on the SAME MySQL database (no schema changes)
+- `web/` — Next.js 16 (App Router, TS, Tailwind 4), public website
+- `admin/` — React + Vite admin panel
+- `deploy/` — nginx configs, PM2 `ecosystem.config.cjs`, `deploy.sh`
+
+Database dump for local testing: `humanrights.sql` (git-ignored). Live DB server is MariaDB 10.11.
+
+## Status
+
+| Phase | What | Status |
+| --- | --- | --- |
+| 0 | Monorepo base + static website UI | Done |
+| 1 | Old mobile-app API ported (`routes/api.php`, ~85 endpoints, same paths and JSON) | Done |
+| 2 | Website with full old functionality on real data | Done |
+| 3 | Admin panel (old Laravel Blade backend modules) | **Next — not started** |
+
+Details:
+
+- **Phase 1:** `api/docs/LEGACY-API.md`. Code: `api/src/routes/legacy.routes.js`, `api/src/controllers/legacy/*`,
+  `api/src/services/legacy/*`, `api/src/utils/legacy/*`. 27 public endpoints were compared field-by-field against
+  live `righthuman.in/api` and are identical.
+- **Phase 2:** `api/docs/WEBSITE-API.md`. Website API `/api/web/*` (OTP login → JWT). Website keeps the OLD URLs
+  (`/product/show/{id}`, `/products/{type}`, `/category/{type}`, `/user/login`, `/user/dashboard`, `/privacypolicy` …).
+  Design notes: `web/DESIGN.md`.
+
+## Key decisions (do not undo without asking)
+
+- Old API behaviour kept for the live mobile app (React Native, `righthumanapp/` folder next to this repo):
+  same paths, response bodies, PHP 8.1 types, Laravel date formats. Switches in `api/.env`:
+  `LEGACY_RETURN_OTP_IN_RESPONSE` (true), `LEGACY_HIDE_SENSITIVE_USER_FIELDS` (true), `LEGACY_HIDE_GATEWAY_SECRET` (true).
+- `DB_TIMEZONE=-07:00` — old GoDaddy MySQL session timezone; all stored TIMESTAMPs depend on it.
+- Admin access = `users.type` in `1,4,5` (1 super admin, 4 staff, 5 manager), same as the old `AdminLoginController`.
+  Login uses email + password against `users` (lowest id wins when emails repeat; `admin@gmail.com` is user id 1).
+- **Referral wallet payout removed** (owner decision, 1 Dec 2026). Buyer is still marked `activate = 1` at ₹10,000.
+- Theme follows the real logo: primary red-orange `#DC3C0A` (buttons use `#B5300A` for contrast), accent charcoal.
+  Real logo: `web/public/images/brand/logo.png`.
+- Product page shows the product video in a "Know It All – Watch Now" section (YouTube or mp4 from
+  `public/product/videos`).
+- Mobile menu drawer renders through a portal (header `backdrop-blur` was clipping it).
+
+## Known issues in the OLD system (fixed or flagged)
+
+- Live cart checkout (`orderSubmitapp`) and wallet checkout are broken in Laravel; Node ports the last working version.
+- `users.password_show` stores plaintext passwords → hidden from responses; should be emptied/dropped.
+- `buy-now` exposed the Razorpay secret → hidden; **rotate the Razorpay key**.
+- fast2sms key was hardcoded in old code → **rotate it**; Node reads `FAST2SMS_API_KEY` from `.env`.
+- Old `/user/change/password` and `/userdeleteupdate` allowed account takeover/deletion → not ported / fixed.
+
+## Staging server (Hostinger VPS, Ubuntu)
+
+- Code: `/var/www/righthuman` (git clone of GitHub `palshantnu/right-human`, branch `main`)
+- Domains: `api.righthumanproduct.com`, `web.righthumanproduct.com`, `admin.righthumanproduct.com`
+- Deploy: `cd /var/www/righthuman && ./deploy/deploy.sh` (PM2 apps `api`, `web`)
+- Old Laravel `public/` assets on server: `/var/www/legacy/public` (`LEGACY_PUBLIC_PATH`)
+- Secrets folder (outside repo): `/var/www/righthuman-secrets/` (Firebase JSON goes here)
+- `api/.env` was fixed on 1 Dec: `USERS_ROLE_COLUMN=type`, `ADMIN_ROLE_VALUES=1,4,5`, `DB_TIMEZONE=-07:00`.
+
+### Pending on staging (owner to do)
+
+1. Put the real key in `FAST2SMS_API_KEY` (currently a placeholder line) → `pm2 reload api --update-env`.
+2. Upload `firebase-credentials.json` (from `right human old/storage/app/firebase/`) to
+   `/var/www/righthuman-secrets/`, `chmod 600`. `FIREBASE_CREDENTIALS_PATH` is already set.
+3. Test website OTP login on staging after step 1.
+
+## Local testing approach
+
+- A throwaway MySQL (Homebrew `mysqld`, port 3399) loaded with `humanrights.sql`; Razorpay keys in that copy are
+  replaced with dummies so nothing hits the real gateway. Never test write endpoints against production.
+- Run API on port 5001 locally (macOS AirPlay uses 5000).
+- Local `node` is v26; project targets Node 22 (use Node 22 on the server).
+
+## Next: Phase 3 (admin panel)
+
+Old admin = Laravel Blade backend in `right human old/routes/web.php` (routes with `{name}` prefix) and
+controllers like `ProductController`, `OrderController`, `ManageSectionController`, `AdminCustomerController`,
+`CoupanController`, `LotteryPlanController`, `WebsiteSliderController`, `WebsiteBannerController`,
+`WebsiteContentController`, `UserController` (staff), `role` / `rolepermission` tables.
+Plan: first list every admin module and show it to the owner, then build module by module in `admin/`
+with `/api/admin/*` endpoints (JWT + `users.type` 1/4/5, later role permissions).
