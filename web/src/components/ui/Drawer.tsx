@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '@/components/icons/Icon';
 import { cn } from './cn';
 
@@ -12,10 +13,16 @@ type DrawerProps = {
   children: ReactNode;
 };
 
-/** Slide-in panel (mobile menu, filters). Escape/backdrop close, focus moves in and back. */
+/**
+ * Slide-in panel (mobile menu, filters). Escape/backdrop close, focus moves in and back.
+ * Rendered into <body> with a portal: parents with backdrop-filter/transform (the sticky header)
+ * would otherwise become the containing block and clip this `position: fixed` panel.
+ */
 export function Drawer({ open, onClose, title, side = 'left', children }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -54,7 +61,9 @@ export function Drawer({ open, onClose, title, side = 'left', children }: Drawer
   }[side];
   const hiddenTransform = { left: '-translate-x-full', right: 'translate-x-full', bottom: 'translate-y-full' }[side];
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div className={cn('fixed inset-0 z-[70]', open ? 'visible' : 'invisible')} aria-hidden={!open}>
       <div
         className={cn('absolute inset-0 bg-ink/50 transition-opacity', open ? 'opacity-100' : 'opacity-0')}
@@ -84,5 +93,7 @@ export function Drawer({ open, onClose, title, side = 'left', children }: Drawer
         <div className="flex-1">{children}</div>
       </div>
     </div>
+  ,
+    document.body,
   );
 }
