@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" role="img"><title>Placeholder app screenshot</title>
   <rect x="40" y="10" width="220" height="420" rx="34" fill="#2f3f39"/><rect x="54" y="28" width="192" height="400" rx="22" fill="#ffffff"/>
-  <rect x="54" y="28" width="192" height="70" rx="22" fill="#156f55"/><rect x="74" y="52" width="90" height="14" rx="7" fill="#ffffff"/>
-  <rect x="70" y="112" width="160" height="80" rx="14" fill="#d5efe5"/><rect x="84" y="130" width="80" height="12" rx="6" fill="#156f55"/><rect x="84" y="152" width="50" height="22" rx="8" fill="#ea580c"/>
+  <rect x="54" y="28" width="192" height="70" rx="22" fill="#dc3c0a"/><rect x="74" y="52" width="90" height="14" rx="7" fill="#ffffff"/>
+  <rect x="70" y="112" width="160" height="80" rx="14" fill="#ffe2d4"/><rect x="84" y="130" width="80" height="12" rx="6" fill="#dc3c0a"/><rect x="84" y="152" width="50" height="22" rx="8" fill="#ea580c"/>
   <rect x="70" y="206" width="76" height="86" rx="12" fill="#f3f7f5"/><rect x="80" y="216" width="56" height="40" rx="8" fill="#d7e0dc"/><rect x="80" y="264" width="44" height="8" rx="4" fill="#2f3f39"/><rect x="154" y="206" width="76" height="86" rx="12" fill="#f3f7f5"/><rect x="164" y="216" width="56" height="40" rx="8" fill="#d7e0dc"/><rect x="164" y="264" width="44" height="8" rx="4" fill="#2f3f39"/><rect x="70" y="302" width="76" height="86" rx="12" fill="#f3f7f5"/><rect x="80" y="312" width="56" height="40" rx="8" fill="#d7e0dc"/><rect x="80" y="360" width="44" height="8" rx="4" fill="#2f3f39"/><rect x="154" y="302" width="76" height="86" rx="12" fill="#f3f7f5"/><rect x="164" y="312" width="56" height="40" rx="8" fill="#d7e0dc"/><rect x="164" y="360" width="44" height="8" rx="4" fill="#2f3f39"/>
 </svg>

@@ -14,7 +14,7 @@ export const siteConfig = {
   apiUrl: stripTrailingSlash(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'),
   locale: 'en_IN',
   language: 'en',
-  themeColor: '#0f5a46',
+  themeColor: '#b5300a',
   twitterHandle: process.env.NEXT_PUBLIC_TWITTER_HANDLE || undefined,
   socialLinks: envList(process.env.NEXT_PUBLIC_SOCIAL_LINKS),
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || undefined,

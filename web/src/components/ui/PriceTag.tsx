@@ -26,7 +26,7 @@ export function PriceTag({ price, mrp, size = 'sm', showTaxNote = false, classNa
               <span className="sr-only">MRP: </span>
               {formatINR(mrp)}
             </span>
-            <span className={cn('font-bold text-accent-700', size === 'lg' ? 'text-body' : 'text-caption')}>{off}% off</span>
+            <span className={cn('font-bold text-primary-700', size === 'lg' ? 'text-body' : 'text-caption')}>{off}% off</span>
           </>
         ) : null}
       </p>

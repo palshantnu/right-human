@@ -13,7 +13,7 @@ import { Container } from '@/components/ui/Container';
 import { PriceTag } from '@/components/ui/PriceTag';
 import { Tabs } from '@/components/ui/Tabs';
 import { whatsappLink } from '@/data/site';
-import { asset, productImage, youtubeEmbed } from '@/lib/assets';
+import { asset, productImage, productVideo } from '@/lib/assets';
 import { getProduct, getSitemapEntries, productHref } from '@/lib/catalog';
 import { formatINR } from '@/lib/format';
 import { cleanHtml, textOnly } from '@/lib/html';
@@ -66,14 +66,13 @@ export default async function ProductPage({ params }: Props) {
   const images = p.gallery.map((g, i) => ({ src: productImage(g.file, `product/${g.folder}`), alt: i === 0 ? product.name : `${product.name} – image ${i + 1}` }));
   if (!images.length) images.push({ src: productImage(null), alt: product.name });
   const enquiry = whatsappLink(`Hi Right Human, I want details about "${product.name}" (${formatINR(variant.price)}). ${absoluteUrl(productHref(variant.id))}`);
-  const video = youtubeEmbed(variant.video || variant.video_link);
+  const video = productVideo(variant.video) ?? productVideo(variant.video_link);
   const actionProps = { productId: product.id, variantId: variant.id, name: product.name, price: variant.price, mrp: variant.mrp, inStock: variant.in_stock, whatsappHref: enquiry };
 
   const tabs = [
     product.description ? { id: 'details', label: 'Description', content: <div className="prose-content max-w-none" dangerouslySetInnerHTML={{ __html: cleanHtml(product.description) }} /> } : null,
     variant.specifications ? { id: 'specs', label: 'Specifications', content: <div className="prose-content max-w-none" dangerouslySetInnerHTML={{ __html: cleanHtml(variant.specifications) }} /> } : null,
     variant.descriptions ? { id: 'more', label: 'More details', content: <div className="prose-content max-w-none" dangerouslySetInnerHTML={{ __html: cleanHtml(variant.descriptions) }} /> } : null,
-    video ? { id: 'video', label: 'Video', content: <div className="relative aspect-video overflow-hidden rounded-2xl bg-ink"><iframe src={video} title={`${product.name} video`} loading="lazy" allowFullScreen className="absolute inset-0 h-full w-full" /></div> } : null,
   ].filter(Boolean) as { id: string; label: string; content: ReactNode }[];
 
   return (
@@ -108,7 +107,7 @@ export default async function ProductPage({ params }: Props) {
               {product.shipping_amt > 0 ? `Delivery charges: ${formatINR(product.shipping_amt)}` : 'Free delivery'}
               {product.shipping_duration ? ` · Delivered in about ${product.shipping_duration} days` : ''}
             </p>
-            <p className={`mt-2 flex items-center gap-2 text-small font-semibold ${variant.in_stock ? 'text-primary-700' : 'text-red-600'}`}>
+            <p className={`mt-2 flex items-center gap-2 text-small font-semibold ${variant.in_stock ? 'text-emerald-700' : 'text-red-600'}`}>
               <Icon name={variant.in_stock ? 'check' : 'close'} size={18} strokeWidth={2.2} /> {variant.in_stock ? 'In stock, ready to ship' : 'Currently out of stock'}
             </p>
           </div>
@@ -156,9 +155,40 @@ export default async function ProductPage({ params }: Props) {
           <div className="mt-6">
             <ServiceBadges />
           </div>
-          {tabs.length ? <Tabs className="mt-8" items={tabs} /> : null}
+          {tabs.length > 1 ? <Tabs className="mt-8" items={tabs} /> : null}
+          {tabs.length === 1 ? (
+            <section aria-labelledby="details-heading" className="mt-8">
+              <h2 id="details-heading" className="border-b border-slate-200 pb-3 text-h3 font-bold">{tabs[0].label}</h2>
+              <div className="pt-5">{tabs[0].content}</div>
+            </section>
+          ) : null}
         </div>
       </Container>
+
+      {video ? (
+        <section aria-labelledby="watch-heading" className="bg-surface py-10 md:py-14">
+          <Container className="max-w-4xl">
+            {/* Same section as the old product page ("Know It All - Watch Know") */}
+            <h2 id="watch-heading" className="text-center text-h2 font-bold md:text-h1">Know It All – Watch Now</h2>
+            <div className="relative mt-6 aspect-video overflow-hidden rounded-2xl bg-ink shadow-card-hover md:mt-8">
+              {video.type === 'youtube' ? (
+                <iframe
+                  src={video.src}
+                  title={`${product.name} – video`}
+                  loading="lazy"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  className="absolute inset-0 h-full w-full"
+                />
+              ) : (
+                <video src={video.src} controls preload="metadata" playsInline className="absolute inset-0 h-full w-full">
+                  <track kind="captions" />
+                </video>
+              )}
+            </div>
+          </Container>
+        </section>
+      ) : null}
 
       <ProductRail id="related-heading" title="You may also like" products={p.similar} />
       <StickyCtaBar {...actionProps} />

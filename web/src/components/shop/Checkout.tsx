@@ -119,7 +119,7 @@ export function Checkout({ mode, variantId }: { mode: 'cart' | 'direct'; variant
         name: 'Right Human',
         description: payment === 'partial' ? 'Advance payment' : 'Order payment',
         prefill: { name: user?.name ?? '', contact: user?.phone ?? '', email: user?.email ?? '' },
-        theme: { color: '#0f5a46' },
+        theme: { color: '#b5300a' },
         handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           try {
             const done = await webApi<{ order_id: number }>('/checkout/confirm', { method: 'POST', body: r });

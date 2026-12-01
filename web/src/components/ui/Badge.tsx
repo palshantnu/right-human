@@ -4,8 +4,8 @@ import { cn } from './cn';
 type Tone = 'discount' | 'new' | 'bestseller' | 'patented' | 'neutral' | 'success';
 
 const tones: Record<Tone, string> = {
-  discount: 'bg-accent-700 text-white',
-  new: 'bg-primary-700 text-white',
+  discount: 'bg-primary-700 text-white',
+  new: 'bg-accent-700 text-white',
   bestseller: 'bg-[#fef3c7] text-[#7c4a03]',
   patented: 'bg-primary-50 text-primary-800 ring-1 ring-primary-200',
   neutral: 'bg-slate-100 text-slate-700',

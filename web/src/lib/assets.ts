@@ -30,3 +30,12 @@ export function youtubeEmbed(url?: string | null): string | null {
   const m = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/.exec(url);
   return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : null;
 }
+
+/** Product video: YouTube link (embed) or an uploaded file in public/product/videos (old site). */
+export function productVideo(value?: string | null): { type: 'youtube' | 'file'; src: string } | null {
+  if (!value) return null;
+  const yt = youtubeEmbed(value);
+  if (yt) return { type: 'youtube', src: yt };
+  if (/\.(mp4|webm|mov)$/i.test(value)) return { type: 'file', src: asset('product/videos', value)! };
+  return null;
+}

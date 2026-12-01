@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img"><title>Placeholder illustration</title><ellipse cx="400" cy="700" rx="260" ry="26" fill="#10231c" opacity=".08"/>
-    <rect x="270" y="150" width="260" height="330" rx="30" fill="#d7e0dc"/><rect x="295" y="180" width="210" height="70" rx="12" fill="#2f3f39"/><circle cx="340" cy="215" r="16" fill="#45a785"/><circle cx="390" cy="215" r="16" fill="#ea580c"/>
+    <rect x="270" y="150" width="260" height="330" rx="30" fill="#d7e0dc"/><rect x="295" y="180" width="210" height="70" rx="12" fill="#2f3f39"/><circle cx="340" cy="215" r="16" fill="#fa6a3a"/><circle cx="390" cy="215" r="16" fill="#ea580c"/>
     <rect x="320" y="480" width="160" height="40" fill="#b9c7c1"/><rect x="230" y="620" width="340" height="60" rx="18" fill="#d7e0dc"/>
     <path d="M300 560h200l-24 70H324z" fill="#fff7ed" stroke="#fdba74" stroke-width="6"/>
     <path d="M300 562c10-70 60-90 100-90s90 20 100 90z" fill="#ffffff" stroke="#c9e6f5" stroke-width="5"/>

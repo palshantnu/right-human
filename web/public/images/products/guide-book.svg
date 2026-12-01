@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img"><title>Placeholder illustration</title><ellipse cx="400" cy="710" rx="230" ry="26" fill="#10231c" opacity=".08"/>
-    <rect x="240" y="130" width="340" height="560" rx="18" fill="#156f55" transform="rotate(4 410 410)"/>
-    <rect x="220" y="120" width="340" height="560" rx="18" fill="#156f55"/><rect x="220" y="120" width="34" height="560" rx="10" fill="#0f5a46"/>
+    <rect x="240" y="130" width="340" height="560" rx="18" fill="#dc3c0a" transform="rotate(4 410 410)"/>
+    <rect x="220" y="120" width="340" height="560" rx="18" fill="#dc3c0a"/><rect x="220" y="120" width="34" height="560" rx="10" fill="#b5300a"/>
     <text x="405" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-size="110" font-weight="900" fill="#ffffff">399+</text>
     <text x="405" y="370" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="800" fill="#fdba74">BUSINESS</text>
     <text x="405" y="420" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="800" fill="#fdba74">COMPLETE GUIDE</text>

@@ -37,7 +37,7 @@ export async function Header() {
                   href={item.href}
                   className={
                     item.href === '/find-your-business'
-                      ? 'ml-1 whitespace-nowrap rounded-full bg-accent-50 px-3.5 py-2 text-small font-semibold text-accent-800 hover:bg-accent-100'
+                      ? 'ml-1 whitespace-nowrap rounded-full bg-primary-50 px-3.5 py-2 text-small font-semibold text-primary-700 hover:bg-primary-100'
                       : 'whitespace-nowrap rounded-lg px-2.5 py-2 text-small font-semibold text-slate-700 hover:text-primary-700'
                   }
                 >

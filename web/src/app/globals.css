@@ -8,32 +8,32 @@
 @theme {
   --font-sans: var(--font-brand), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Primary — deep green */
-  --color-primary-50: #eef8f4;
-  --color-primary-100: #d5efe5;
-  --color-primary-200: #abddcb;
-  --color-primary-300: #78c5ab;
-  --color-primary-400: #45a785;
-  --color-primary-500: #23896a;
-  --color-primary-600: #156f55;
-  --color-primary-700: #0f5a46;
-  --color-primary-800: #0c4839;
-  --color-primary-900: #0a3b2f;
+  /* Primary — Right Human logo red-orange (#DC3C0A favicon, #F83C00 logo). White text AA from 700 up. */
+  --color-primary-50: #fff3ed;
+  --color-primary-100: #ffe2d4;
+  --color-primary-200: #ffc2a6;
+  --color-primary-300: #ff9b72;
+  --color-primary-400: #fa6a3a;
+  --color-primary-500: #f2490f;
+  --color-primary-600: #dc3c0a;
+  --color-primary-700: #b5300a;
+  --color-primary-800: #8e270c;
+  --color-primary-900: #5c1a09;
 
-  /* Accent — saffron / burnt orange (white text passes AA from 700 up) */
-  --color-accent-50: #fff7ed;
-  --color-accent-100: #ffedd5;
-  --color-accent-200: #fed7aa;
-  --color-accent-400: #fb923c;
-  --color-accent-500: #f97316;
-  --color-accent-600: #ea580c;
-  --color-accent-700: #c2410c;
-  --color-accent-800: #9a3412;
+  /* Accent — warm charcoal (second colour next to the orange logo: Buy now, Place order) */
+  --color-accent-50: #f7f4f2;
+  --color-accent-100: #ece6e2;
+  --color-accent-200: #d8cec8;
+  --color-accent-400: #8f817a;
+  --color-accent-500: #5f534d;
+  --color-accent-600: #443a35;
+  --color-accent-700: #2e2622;
+  --color-accent-800: #1d1714;
 
   /* Surfaces & text */
-  --color-surface: #f5f8f6;        /* product / section backgrounds */
-  --color-surface-strong: #e9f0ec;
-  --color-ink: #10231c;            /* headings */
+  --color-surface: #fbf6f3;        /* product / section backgrounds */
+  --color-surface-strong: #f4e9e3;
+  --color-ink: #1f1714;            /* headings */
   --color-whatsapp: #075e54;       /* WhatsApp CTA (white text AA) */
   --color-whatsapp-light: #25d366;
   --color-star: #e8a400;
@@ -66,9 +66,9 @@
   --text-caption--line-height: 1.4;
 
   /* Elevation */
-  --shadow-card: 0 1px 2px rgb(16 35 28 / 0.04), 0 4px 16px rgb(16 35 28 / 0.06);
-  --shadow-card-hover: 0 2px 4px rgb(16 35 28 / 0.06), 0 12px 28px rgb(16 35 28 / 0.1);
-  --shadow-bar: 0 -4px 16px rgb(16 35 28 / 0.08);
+  --shadow-card: 0 1px 2px rgb(31 23 20 / 0.04), 0 4px 16px rgb(31 23 20 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(31 23 20 / 0.06), 0 12px 28px rgb(31 23 20 / 0.1);
+  --shadow-bar: 0 -4px 16px rgb(31 23 20 / 0.08);
 
   --animate-marquee-fade: fade-in 400ms ease-out;
   @keyframes fade-in {
