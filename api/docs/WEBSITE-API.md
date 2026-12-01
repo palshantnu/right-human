@@ -35,7 +35,7 @@ Code: `src/routes/web.routes.js` → `src/controllers/web/web.controller.js` →
 Every order is written exactly like the old site: same `orders` / `order_details` columns, `websitestatus = 1`,
 order number, invoice number, address JSON keys (`billing_name …`, `shipping_name …`), tax, stock and
 `total_stock` updates, `product_status` / `variant_status` set to 0 at zero stock, cart cleanup, coupon use,
-reward coupon, referral payout and `activate`. The admin panel sees them the same way.
+reward coupon and `activate`. The admin panel sees them the same way.
 
 ## Verified (local copy of `humanrights.sql`)
 
@@ -62,9 +62,8 @@ repeat confirm returns the same order, another account cannot claim the payment)
 | `staffsession` was one global row (the next order of *any* customer got the credit) | Staff id travels with the visitor (cookie) | Correct commission |
 | Location popup (nearby vendors by pincode) | Not ported | Optional filter; rarely set |
 
-### To confirm with the business
+### Referral payout removed
 
-**Referral payout** (`OrderController::orderSubmit`) is ported unchanged: when a buyer's lifetime orders (or
-this order) reach ₹10,000, the referrer's `wallet_amt` is **set** to 10% of the buyer's lifetime total **plus
-the buyer's own wallet** (it is not added to the referrer's balance). This looks like a bug; tell us the
-intended rule and it is a one-function change (`referralBonus` in `checkout.service.js`).
+The old `orderSubmit` changed the referrer's `wallet_amt` when a buyer's lifetime orders reached ₹10,000.
+**This is not ported** (business decision, 1 Dec 2026): orders never change any wallet except the buyer's own
+wallet payment. The buyer is still marked active (`users.activate = 1`) at ₹10,000, as before.

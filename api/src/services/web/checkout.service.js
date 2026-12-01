@@ -196,7 +196,7 @@ async function orderSubmit(userId, ctx, pay, { billing, shipping }) {
     const u = await first('select `wallet_amt` from `users` where `id` = ?', [userId]);
     await update('users', { wallet_amt: num(u.wallet_amt) - pay.walletDebit }, '`id` = ?', [userId]);
   }
-  await referralBonus(userId, grandTotal);
+  await markActive(userId, grandTotal);
 
   for (const cart of cartRows) {
     await remove('visited_users', '`user_id` = ? and `product_id` = ?', [userId, cart.product_id]);
@@ -323,19 +323,13 @@ async function decrementStock(pv, prod, qty, ts) {
 }
 
 /**
- * Referral payout from OrderController::orderSubmit, ported as-is:
- * when the buyer's lifetime order total or this order reaches ₹10,000, the referrer's wallet is
- * SET to 10% of the buyer's lifetime total + the buyer's own wallet, and the buyer is activated.
- * (Kept identical on purpose — confirm the intended rule with the business; see docs.)
+ * From OrderController::orderSubmit: a buyer whose lifetime orders (or this order) reach ₹10,000
+ * becomes an active member (users.activate = 1, shown as "Active members" in the team view).
+ * The old referral wallet payout is intentionally NOT ported (business decision, 1 Dec 2026).
  */
-async function referralBonus(userId, grandTotal) {
+async function markActive(userId, grandTotal) {
   const lifetime = num(await sum('select sum(`grand_total`) as aggregate from `orders` where `user_id` = ?', [userId]));
-  if (!(lifetime >= 10000 || grandTotal >= 10000)) return;
-  const user = await first('select `referral_user_id`, `wallet_amt` from `users` where `id` = ?', [userId]);
-  if (user?.referral_user_id) {
-    await update('users', { wallet_amt: (10 / 100) * lifetime + num(user.wallet_amt) }, '`id` = ?', [user.referral_user_id]);
-  }
-  await update('users', { activate: 1 }, '`id` = ?', [userId]);
+  if (lifetime >= 10000 || grandTotal >= 10000) await update('users', { activate: 1 }, '`id` = ?', [userId]);
 }
 
 /** CoupanController::userCoupan / adduserCoupan — reward coupon after an order */
