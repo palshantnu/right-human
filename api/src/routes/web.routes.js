@@ -4,7 +4,7 @@
  */
 import { Router } from 'express';
 import multer from 'multer';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import * as web from '../controllers/web/web.controller.js';
 import { authenticate } from '../middlewares/auth.js';
 import { validate } from '../middlewares/validate.js';
@@ -18,7 +18,7 @@ const otpLimiter = rateLimit({
   limit: 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  keyGenerator: (req) => `${req.ip}:${req.body?.mobile ?? ''}`,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${req.body?.mobile ?? ''}`,
   handler: (_req, res) => error(res, 'Too many OTP requests. Please try again later.', 429),
 });
 const memberUpload = multer({

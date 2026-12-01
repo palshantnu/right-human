@@ -72,8 +72,9 @@ export const config = Object.freeze({
 
   users: {
     phoneColumn: str('USERS_PHONE_COLUMN', 'phone'),
-    roleColumn: str('USERS_ROLE_COLUMN', 'role'),
-    adminRoleValues: list('ADMIN_ROLE_VALUES', ['admin']),
+    // Old Laravel admin let users.type 1 (super admin), 4 (staff) and 5 (manager) into the admin panel.
+    roleColumn: str('USERS_ROLE_COLUMN', 'type'),
+    adminRoleValues: list('ADMIN_ROLE_VALUES', ['1', '4', '5']),
   },
 
   http: {

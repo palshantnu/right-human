@@ -15,7 +15,7 @@ export async function login({ email, phone, password }) {
   if (phone && config.users.phoneColumn) where.push({ [config.users.phoneColumn]: phone });
 
   const user = where.length
-    ? await User.scope('withPassword').findOne({ where: { [Op.or]: where, deleted_at: null } })
+    ? await User.scope('withPassword').findOne({ where: { [Op.or]: where, deleted_at: null }, order: [['id', 'ASC']] })
     : null;
 
   const valid = user ? await verifyPassword(password, user.password) : false;

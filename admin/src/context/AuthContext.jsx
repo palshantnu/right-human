@@ -24,6 +24,9 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const data = await authApi.login(credentials);
+    if (!data || !data.token) {
+      throw { status: 0, message: 'Unexpected response from the server. Please try again.', errors: {} };
+    }
     if (!data.is_admin) {
       // Not an admin: do not keep the token around.
       throw { status: 403, message: 'This account does not have admin access.', errors: {} };
