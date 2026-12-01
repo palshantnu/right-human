@@ -38,4 +38,24 @@ sequelize.sync = async () => {
 export async function connectDatabase() {
   await sequelize.authenticate();
   logger.info(`MySQL connected (${config.db.host}:${config.db.port}/${config.db.name})`);
+  await checkUsersColumns();
+}
+
+/**
+ * USERS_PHONE_COLUMN / USERS_ROLE_COLUMN must name real columns of `users`, otherwise every
+ * /api/auth/* and /api/admin/* query fails with "Unknown column" (seen as a bare 500).
+ * Logged loudly at startup so a wrong .env is obvious in `pm2 logs api`.
+ */
+async function checkUsersColumns() {
+  try {
+    const columns = await sequelize.getQueryInterface().describeTable('users');
+    const wanted = { USERS_PHONE_COLUMN: config.users.phoneColumn, USERS_ROLE_COLUMN: config.users.roleColumn };
+    for (const [envKey, column] of Object.entries(wanted)) {
+      if (column && !(column in columns)) {
+        logger.error(`${envKey}=${column} but users has no "${column}" column: admin login will fail. Fix api/.env (old Laravel DB uses phone / type).`);
+      }
+    }
+  } catch (err) {
+    logger.error(`Could not check users columns: ${err.message}`);
+  }
 }
