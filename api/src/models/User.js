@@ -23,14 +23,13 @@ export class User extends Model {
   }
 }
 
-// Only columns the legacy code proves exist on the real table (Phase 1/2 queries). Selecting a
-// column the old DB lacks (e.g. Laravel's default remember_token / email_verified_at) makes every
-// login and /api/auth/me fail with a 500.
 const attributes = {
   id: { type: DataTypes.BIGINT.UNSIGNED, primaryKey: true, autoIncrement: true },
   name: { type: DataTypes.STRING },
   email: { type: DataTypes.STRING },
+  email_verified_at: { type: DataTypes.DATE, allowNull: true },
   password: { type: DataTypes.STRING },
+  remember_token: { type: DataTypes.STRING(100), allowNull: true },
   deleted_at: { type: DataTypes.DATE, allowNull: true },
 };
 if (config.users.phoneColumn) {
@@ -45,7 +44,7 @@ User.init(attributes, {
   modelName: 'User',
   tableName: 'users',
   defaultScope: {
-    attributes: { exclude: ['password'] },
+    attributes: { exclude: ['password', 'remember_token'] },
   },
   scopes: {
     withPassword: { attributes: { include: ['password'] } },
