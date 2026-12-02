@@ -9,6 +9,7 @@ compatible with the existing MySQL database, the API paths and response formats
 | `api/`   | Node.js 22 + Express 5 + Sequelize      | http://localhost:5000   | https://api.righthumanproduct.com        |
 | `web/`   | Next.js 16 (App Router, TS, Tailwind 4) | http://localhost:3000   | https://web.righthumanproduct.com        |
 | `admin/` | React 19 + Vite + React Router + Axios  | http://localhost:5173   | https://admin.righthumanproduct.com      |
+| `mobile/`| React Native CLI 0.88 + React Navigation | `npm start` + `npm run android` | uses the old app API on righthuman.in      |
 | `deploy/`| nginx configs, PM2 file, deploy script  |                         |                                          |
 
 ```
@@ -16,6 +17,7 @@ righthuman/
 ├── api/       Express REST API (all routes under /api, like Laravel's routes/api.php)
 ├── web/       Public website (SEO-first, SSG/ISR)
 ├── admin/     Admin panel (static SPA)
+├── mobile/    Android / iOS app (React Native CLI); not an npm workspace, see mobile/README.md
 ├── deploy/    ecosystem.config.cjs, nginx/*.conf, deploy.sh
 ├── package.json   npm workspaces + root scripts
 └── README.md
