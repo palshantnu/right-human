@@ -6,7 +6,7 @@
 import { config } from './config';
 import type {
   Banner, BuyNowSummary, Cart, CartItem, Category, Faq, HomeData, LegacyAddress, OrderRow,
-  Product, ProductDetail, SessionUser,
+  Product, ProductDetail, SessionUser, Video,
 } from './types';
 
 type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -212,6 +212,21 @@ export async function getProduct(variantId: number, userId?: number | null): Pro
     similar: products(r.similar_product),
     inWishlist: r.wishexist === true || r.wishexist === 'true' || r.wishexist === 1,
   };
+}
+
+/** Videos tab: same call as the old app (getData('galleryshow')); server returns them in random order */
+export async function getVideos(): Promise<Video[]> {
+  const r = await get<Raw>('galleryshow');
+  const list: Raw[] = Array.isArray(r?.data) ? r.data : [];
+  return list
+    .map((v) => ({
+      id: `${v.id}-${v.variant_id}-${v.Video}`,
+      title: v.Title ?? null,
+      description: v.Description ?? null,
+      video: v.Video ?? null,
+      product: toProduct(v),
+    }))
+    .filter((v) => !!v.video);
 }
 
 /* ── cart & wishlist (same bodies as the old app: product_id, variant_id, user_id) ── */

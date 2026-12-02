@@ -61,10 +61,3 @@ export const consultTopics = [
   'Order status / delivery',
   'Machine setup or repair',
 ];
-
-/* ── Videos tab (old app ShortVideo: same files from righthuman.in/public/videos) ── */
-
-export const reels = [
-  { id: 'videohuman1', file: 'videos/videohuman1.mp4' },
-  { id: 'videohuman2', file: 'videos/videohuman2.mp4' },
-];
