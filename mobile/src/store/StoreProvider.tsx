@@ -2,7 +2,7 @@
  * Session + cart + wishlist for the whole app. Cart and wishlist live on the server
  * (cartData / wishlistData), exactly like the old app; this keeps a copy for badges and buttons.
  */
-import { router, usePathname } from 'expo-router';
+import { router } from '../navigation/router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,7 +40,6 @@ const EMPTY_CART: Cart = { items: [], count: 0, subtotal: 0, shipping: 0, total:
 const msg = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong');
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const [ready, setReady] = useState(false);
   const [user, setUserState] = useState<SessionUser | null>(null);
@@ -100,9 +99,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const requireLogin = useCallback(() => {
     if (userId) return true;
-    router.push({ pathname: '/login', params: { redirect: pathname } });
+    router.push({ pathname: '/login', params: { redirect: router.currentPath() } });
     return false;
-  }, [userId, pathname]);
+  }, [userId]);
 
   const refreshCart = useCallback(async () => {
     if (userId) setCart(await api.getCart(userId));

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router } from '../navigation/router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { appRouteFor, bannerImage } from '../lib/assets';

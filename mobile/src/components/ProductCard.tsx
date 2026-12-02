@@ -1,5 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { Ionicons } from '@react-native-vector-icons/ionicons/static';
+import { router } from '../navigation/router';
 import { memo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { productImage } from '../lib/assets';

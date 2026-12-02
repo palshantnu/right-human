@@ -1,5 +1,5 @@
 /** Small UI kit for the app: text, buttons, cards, fields, states. */
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,

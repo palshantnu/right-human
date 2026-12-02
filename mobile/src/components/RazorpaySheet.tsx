@@ -1,5 +1,5 @@
 /**
- * Razorpay Standard Checkout in a WebView, so the app runs in Expo Go without a native module.
+ * Razorpay Standard Checkout in a WebView (public key only, no native SDK).
  * Uses only the public key (gateway_key from the buy-now API). No secret key ever ships in the app.
  */
 import { Linking, Modal, SafeAreaView, StyleSheet, View } from 'react-native';

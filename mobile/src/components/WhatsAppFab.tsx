@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { Pressable, StyleSheet } from 'react-native';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { colors, shadow } from '../theme';

@@ -1,25 +1,29 @@
 # Right Human mobile app (`mobile/`)
 
-New Right Human app for Android and iOS, built with **Expo SDK 58 + Expo Router + TypeScript**.
+New Right Human app for Android and iOS, built with **React Native CLI 0.88 (no Expo) + React Navigation + TypeScript**.
 It replaces the UI of the old React Native app (`righthumanapp`) and keeps its **API calls exactly the same**:
 same paths, methods and request bodies, so it works with the existing server (`api/src/routes/legacy.routes.js`)
 and the existing database with no changes.
 
 ## Run
 
+Needs the usual React Native setup (Node 22+, JDK 17, Android Studio / SDK; Xcode + CocoaPods for iOS).
+
 ```bash
 cd mobile
 npm install
-cp .env.example .env.local      # optional: point at staging
-npx expo start                  # scan the QR code with Expo Go (Android / iOS)
+npm start                       # Metro
+npm run android                 # in a 2nd terminal, with an emulator or USB device
+# iOS (macOS): bundle install && cd ios && bundle exec pod install && cd .. && npm run ios
 npm run typecheck
 ```
 
-Everything works in **Expo Go** (no native modules beyond the Expo SDK). Payments open Razorpay Checkout in a WebView.
+The API server is set in [`src/lib/config.ts`](src/lib/config.ts) (default `https://righthuman.in`, same as the old app).
 
-Release builds: `npx eas-cli@latest build -p android`. The Android package is `com.righthumanapp` (same as the
-old app) and `versionCode` is 17 (old app: 16), so it can ship as an **update to the existing Play Store app**.
-That needs the old app's upload keystore in EAS (`eas credentials`).
+**Release (Play Store update):** the Android package is `com.righthumanapp` (same as the old app), `versionCode` 17
+(old app: 16), `versionName` 2.0.0. Signing works like the old app: put `MYAPP_UPLOAD_STORE_FILE`,
+`MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_ALIAS` and `MYAPP_UPLOAD_KEY_PASSWORD` for the **old upload keystore**
+in `~/.gradle/gradle.properties`, then `cd android && ./gradlew bundleRelease`. Never commit the keystore or passwords.
 
 ## Screens
 
@@ -46,7 +50,7 @@ All calls live in [`src/lib/api.ts`](src/lib/api.ts); each function names the en
 
 - **No Razorpay secret in the app.** The old app created Razorpay orders from the phone with the live key
   secret built in. This app opens Razorpay Checkout with the public key only (`gateway_key` from `buy-now`,
-  or `EXPO_PUBLIC_RAZORPAY_KEY`) and sends the Razorpay payment id as `razorpay_order_id`, in the same field and
+  or `razorpayKey` in `src/lib/config.ts`) and sends the Razorpay payment id as `razorpay_order_id`, in the same field and
   endpoint as before. Turn on **auto-capture** in the Razorpay dashboard so these payments are captured.
 - **No third-party state/city API key.** States come from a built-in list; city is typed.
 - `device_token` for `verifyotppost` is a per-install id until push notifications (Firebase) are added.
@@ -55,9 +59,16 @@ All calls live in [`src/lib/api.ts`](src/lib/api.ts); each function names the en
 ## Structure
 
 ```
-src/app/            screens (Expo Router; (tabs)/ is the bottom tab bar)
+App.tsx             providers + navigator
+src/navigation/     RootNavigator (stack + bottom tabs), router.ts (path-based helpers: router.push('/product/12'))
+src/screens/        one file per screen
 src/components/     UI kit, product card / grid / rail, banners, address form, Razorpay sheet, HTML view
-src/lib/            api.ts (all endpoints), types, assets (image URLs), config, formatting, secure storage
+src/lib/            api.ts (all endpoints), types, assets (image URLs), config, formatting, storage
 src/store/          session, cart, wishlist, toasts
-src/data/           app copy: quiz, how-it-works, trust badges, FAQs, Indian states
+src/data/           static copy (quiz, FAQs, how it works) and Indian states
+android/, ios/      native projects (package / bundle id com.righthumanapp)
 ```
+
+Libraries: `@react-navigation/*`, `react-native-screens`, `react-native-safe-area-context`, `react-native-webview`
+(Razorpay Checkout, HTML pages), `@react-native-async-storage/async-storage` (session, same as the old app),
+`@react-native-vector-icons/ionicons`.

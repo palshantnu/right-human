@@ -1,11 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image, type ImageContentFit } from 'expo-image';
+import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ImageResizeMode, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { colors } from '../theme';
 
 /** Remote image with a soft placeholder when the URL is missing or fails. */
-export function AppImage({ uri, style, fit = 'contain', label }: { uri: string | null; style?: StyleProp<ViewStyle>; fit?: ImageContentFit; label?: string }) {
+export function AppImage({ uri, style, fit = 'contain', label }: { uri: string | null; style?: StyleProp<ViewStyle>; fit?: ImageResizeMode; label?: string }) {
   const [failed, setFailed] = useState(false);
   if (!uri || failed) {
     return (
@@ -17,10 +16,8 @@ export function AppImage({ uri, style, fit = 'contain', label }: { uri: string |
   return (
     <Image
       source={{ uri }}
-      style={[{ backgroundColor: colors.surface }, style as object]}
-      contentFit={fit}
-      transition={150}
-      cachePolicy="memory-disk"
+      style={[{ backgroundColor: colors.surface }, style as StyleProp<ImageStyle>]}
+      resizeMode={fit}
       accessibilityLabel={label}
       onError={() => setFailed(true)}
     />

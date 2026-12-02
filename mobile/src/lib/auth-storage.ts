@@ -1,17 +1,14 @@
-/** Logged-in user, kept in the device keychain / keystore (expo-secure-store). */
-import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+/** Logged-in user and per-install ids, kept in AsyncStorage (same as the old app). No auth token is stored: the legacy API only uses user_id. */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SessionUser } from './types';
 
 const USER_KEY = 'rh_user';
 const DEVICE_KEY = 'rh_device';
 const STAFF_KEY = 'rh_staff';
 
-// SecureStore is native only; the web preview falls back to localStorage.
-const web = Platform.OS === 'web';
-const getItem = (k: string) => (web ? Promise.resolve(globalThis.localStorage?.getItem(k) ?? null) : SecureStore.getItemAsync(k));
-const setItem = (k: string, v: string) => (web ? Promise.resolve(globalThis.localStorage?.setItem(k, v)) : SecureStore.setItemAsync(k, v));
-const delItem = (k: string) => (web ? Promise.resolve(globalThis.localStorage?.removeItem(k)) : SecureStore.deleteItemAsync(k));
+const getItem = (k: string) => AsyncStorage.getItem(k);
+const setItem = (k: string, v: string) => AsyncStorage.setItem(k, v);
+const delItem = (k: string) => AsyncStorage.removeItem(k);
 
 export const authStorage = {
   async load(): Promise<SessionUser | null> {
