@@ -6,7 +6,7 @@
 import { config } from './config';
 import type {
   Banner, BuyNowSummary, Cart, CartItem, Category, Faq, HomeData, LegacyAddress, OrderRow,
-  Product, ProductDetail, SessionUser, TeamData, Video, Withdrawal,
+  Product, ProductDetail, SessionUser,
 } from './types';
 
 type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -95,7 +95,6 @@ export function normalizeUser(u: Raw): SessionUser {
     name: u.name ?? u.user_name ?? null,
     email: u.email ?? u.user_mail ?? null,
     phone: u.phone ?? u.user_phone ?? null,
-    referral_id: u.referalmlmuniqueid ?? u.mlmuserid ?? null,
   };
 }
 
@@ -215,18 +214,6 @@ export async function getProduct(variantId: number, userId?: number | null): Pro
   };
 }
 
-export async function getVideos(userId?: number | null): Promise<Video[]> {
-  const r = await get<Raw>(`galleryshow?user_id=${enc(uid(userId))}`);
-  const list: Raw[] = Array.isArray(r?.data) ? r.data : [];
-  return list.map((v) => ({
-    id: n(v.id),
-    title: v.Title ?? null,
-    description: v.Description ?? null,
-    video: v.Video ?? null,
-    product: toProduct({ ...v, product_id: v.id }),
-  }));
-}
-
 /* ── cart & wishlist (same bodies as the old app: product_id, variant_id, user_id) ── */
 
 type Ids = { product_id: number; variant_id: number };
@@ -333,13 +320,6 @@ export async function checkoutCartCod(userId: number, address: LegacyAddress, ad
 export async function checkoutCartOnline(userId: number, address: LegacyAddress, razorpayId: string) {
   return orderId(await post('checkoutcartonline', { user_id: userId, shipping_address: address, billing_address: address, razorpay_order_id: razorpayId }));
 }
-/** Cart checkout from wallet balance */
-export async function checkoutCartWallet(userId: number, address: LegacyAddress) {
-  const r = await post<OrderResult>('checkoutcartwallet', { user_id: userId, shipping_address: address, billing_address: address });
-  if (r?.massege === 'you wallet amount low') throw new ApiError('Insufficient wallet balance');
-  return orderId(r);
-}
-
 type DirectBody = { userId: number; address: LegacyAddress; product: Ids; razorpayId: string; staffId?: string | null };
 /** Buy now: advance paid online, rest cash on delivery */
 export async function buyNowCod({ userId, address, product, razorpayId, staffId }: DirectBody, advance: number) {
@@ -395,46 +375,7 @@ export async function cancelOrder(id: number) {
 /** Same labels as the old MyOrderScreen */
 export const ORDER_STATUS: Record<number, string> = { 0: 'Pending', 1: 'Order placed', 2: 'Ready to ship', 3: 'Dispatched', 4: 'Cancelled', 5: 'Delivered' };
 
-/* ── team, wallet, support ────────────────────────────────────────────── */
-
-export async function getTeam(userId: number): Promise<TeamData> {
-  const r = await get<Raw>(`mlmlist/${userId}`);
-  return {
-    members: (Array.isArray(r?.data) ? r.data : []).map((m: Raw) => ({ id: n(m.id ?? m.user_id), name: m.name ?? null, phone: m.phone ?? null, activate: n(m.activate) })),
-    pairs: n(r?.pair),
-    totalMembers: n(r?.totalmember),
-    wallet: n(r?.wallet),
-    spend: n(r?.spendmoney),
-    orders: n(r?.order),
-    wishlist: n(r?.wishlist),
-    referral: r?.referral ?? null,
-  };
-}
-
-/** Same multipart form as the old Add Member screen (server reads name + mobile) */
-export async function addMember(userId: number, referral: string | null, m: { name: string; mobile: string; email: string; age: string }) {
-  const form = new FormData();
-  form.append('name', m.name);
-  form.append('email', m.email);
-  form.append('mobile', m.mobile);
-  form.append('age', m.age);
-  form.append('user_id', String(userId));
-  if (referral) form.append('referral', referral);
-  const r = await request<Raw>('mlmstore', { method: 'POST', body: form, headers: { Accept: 'application/json' } });
-  if (String(r?.status) !== '1') throw new ApiError(r?.message?.trim() || 'Could not add member');
-}
-
-export async function requestWithdrawal(userId: number, w: { name: string; bankaccountnumber: string; ifsc: string; amount: string }) {
-  const r = await post<Raw>('walletrequestsend', { user_id: userId, name: w.name, bankaccountnumber: w.bankaccountnumber, ifsc: w.ifsc, amount: w.amount });
-  if (String(r?.status) !== '1') throw new ApiError(r?.message ?? 'Could not send request');
-}
-
-export async function getWithdrawals(userId: number): Promise<Withdrawal[]> {
-  const r = await post<Raw>('walletlist', { user_id: userId });
-  return (Array.isArray(r?.data) ? r.data : []).map((w: Raw) => ({
-    id: n(w.id), amount: n(w.amount), status: n(w.status), datetime: String(w.datetime ?? ''), bankaccountnumber: String(w.bankaccountnumber ?? ''),
-  }));
-}
+/* ── support ─────────────────────────────────────────────────────────── */
 
 export async function createTicket(t: { user_id: number; name: string; email: string; mobile: string; order_number: string; description: string }) {
   const r = await post<Raw>('ticketsupport', t);

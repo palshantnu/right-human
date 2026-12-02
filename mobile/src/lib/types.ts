@@ -49,10 +49,9 @@ export type ProductDetail = {
   inWishlist: boolean;
 };
 
-export type Video = { id: number; title: string | null; description: string | null; video: string | null; product: Product };
 
 /** Logged-in user. user_id is what the old app sends as user_id in every request. */
-export type SessionUser = { user_id: number; name: string | null; email: string | null; phone: string | null; referral_id: string | null };
+export type SessionUser = { user_id: number; name: string | null; email: string | null; phone: string | null };
 
 export type CartItem = Product & { quantity: number; total: number };
 export type Cart = { items: CartItem[]; count: number; subtotal: number; shipping: number; total: number; advance: number };
@@ -100,18 +99,5 @@ export type OrderRow = {
   pdf: string | null;
   shipping_address: Partial<LegacyAddress> | null;
 };
-
-export type TeamData = {
-  members: { id: number; name: string | null; phone: string | null; activate: number }[];
-  pairs: number;
-  totalMembers: number;
-  wallet: number;
-  spend: number;
-  orders: number;
-  wishlist: number;
-  referral: string | null;
-};
-
-export type Withdrawal = { id: number; amount: number; status: number; datetime: string; bankaccountnumber: string };
 
 export type Faq = { id: number; question: string; answer: string };

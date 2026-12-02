@@ -1,4 +1,4 @@
-/** Home: banners, shop-by-business tiles, quiz + expert CTAs, product rails, trust and FAQs. */
+/** Home: banners, shop-by-business tiles, videos + customer service CTAs, product rails, trust and FAQs. */
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router } from '../navigation/router';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -64,17 +64,17 @@ export default function Home() {
           </View>
         ) : null}
 
-        <Pressable onPress={() => router.push('/quiz')} style={[styles.cta, { backgroundColor: colors.primary }]} accessibilityRole="button">
+        <Pressable onPress={() => router.navigate('/videos')} style={[styles.cta, { backgroundColor: colors.primary }]} accessibilityRole="button">
           <View style={{ flex: 1 }}>
-            <Text style={styles.ctaEyebrow}>1-MINUTE QUIZ</Text>
-            <Text style={styles.ctaTitle}>Not sure which business to start?</Text>
-            <Text style={styles.ctaText}>Answer 5 quick questions and get machines that fit your budget and space.</Text>
+            <Text style={styles.ctaEyebrow}>VIDEOS</Text>
+            <Text style={styles.ctaTitle}>See the machines at work</Text>
+            <Text style={styles.ctaText}>Short videos of Right Human machines and businesses.</Text>
             <View style={styles.ctaBtn}>
-              <Text style={styles.ctaBtnText}>Find my business</Text>
+              <Text style={styles.ctaBtnText}>Watch videos</Text>
               <Ionicons name="arrow-forward" size={16} color={colors.primary} />
             </View>
           </View>
-          <Ionicons name="compass" size={72} color="rgba(255,255,255,0.18)" style={{ position: 'absolute', right: 14, top: 14 }} />
+          <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.18)" style={{ position: 'absolute', right: 14, top: 14 }} />
         </Pressable>
 
         <ProductRail title="Today's deals" subtitle="Limited-time prices" products={d.todayDeals} onViewAll={() => router.push({ pathname: '/list/[kind]', params: { kind: 'today' } })} />

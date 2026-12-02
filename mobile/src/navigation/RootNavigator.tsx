@@ -4,7 +4,6 @@ import { DefaultTheme, NavigationContainer, type LinkingOptions, type PathConfig
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { ComponentProps } from 'react';
 import AccountScreen from '../screens/account';
-import AddMemberScreen from '../screens/add-member';
 import AddressScreen from '../screens/address';
 import CartScreen from '../screens/cart';
 import CategoriesScreen from '../screens/categories';
@@ -13,7 +12,6 @@ import ConsultScreen from '../screens/consult';
 import ContactScreen from '../screens/contact';
 import FaqsScreen from '../screens/faqs';
 import HomeScreen from '../screens/home';
-import LearnScreen from '../screens/learn';
 import ListScreen from '../screens/list';
 import LoginScreen from '../screens/login';
 import OrderSuccessScreen from '../screens/order-success';
@@ -21,12 +19,10 @@ import OrdersScreen from '../screens/orders';
 import PageScreen from '../screens/page';
 import ProductScreen from '../screens/product';
 import ProfileScreen from '../screens/profile';
-import QuizScreen from '../screens/quiz';
 import SearchScreen from '../screens/search';
 import SectionScreen from '../screens/section';
 import SupportScreen from '../screens/support';
-import TeamScreen from '../screens/team';
-import WalletScreen from '../screens/wallet';
+import VideosScreen from '../screens/videos';
 import WebScreen from '../screens/web';
 import WishlistScreen from '../screens/wishlist';
 import { colors } from '../theme';
@@ -54,8 +50,12 @@ function Tabs() {
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Home', tabBarIcon: icon('home', 'home-outline') }} />
       <Tab.Screen name="Categories" component={CategoriesScreen} options={{ title: 'Shop', tabBarIcon: icon('grid', 'grid-outline') }} />
-      <Tab.Screen name="Quiz" component={QuizScreen} options={{ title: 'Quiz', tabBarIcon: icon('compass', 'compass-outline') }} />
-      <Tab.Screen name="Learn" component={LearnScreen} options={{ title: 'Learn', tabBarIcon: icon('play-circle', 'play-circle-outline') }} />
+      <Tab.Screen name="Videos" component={VideosScreen} options={{ title: 'Videos', tabBarIcon: icon('play-circle', 'play-circle-outline') }} />
+      <Tab.Screen
+        name="Orders"
+        component={OrdersScreen}
+        options={{ title: 'Orders', headerShown: true, headerTitle: 'My orders', headerShadowVisible: false, headerTitleStyle: { fontWeight: '700', fontSize: 17 }, tabBarIcon: icon('receipt', 'receipt-outline') }}
+      />
       <Tab.Screen name="Account" component={AccountScreen} options={{ title: 'Account', tabBarIcon: icon('person', 'person-outline') }} />
     </Tab.Navigator>
   );
@@ -91,15 +91,11 @@ export function RootNavigator() {
         <Stack.Screen name="Product" component={ProductScreen} options={{ title: '' }} />
         <Stack.Screen name="Section" component={SectionScreen} options={{ title: 'Products' }} />
         <Stack.Screen name="List" component={ListScreen} options={{ title: 'Products' }} />
-        <Stack.Screen name="Orders" component={OrdersScreen} options={{ title: 'My orders' }} />
         <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
         <Stack.Screen name="Address" component={AddressScreen} options={{ title: 'Delivery address' }} />
         <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'My profile' }} />
-        <Stack.Screen name="Team" component={TeamScreen} options={{ title: 'My team' }} />
-        <Stack.Screen name="AddMember" component={AddMemberScreen} options={{ title: 'Add member' }} />
-        <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: 'Wallet' }} />
         <Stack.Screen name="Support" component={SupportScreen} options={{ title: 'Help & support' }} />
-        <Stack.Screen name="Consult" component={ConsultScreen} options={{ title: 'Talk to an expert' }} />
+        <Stack.Screen name="Consult" component={ConsultScreen} options={{ title: 'Customer service' }} />
         <Stack.Screen name="Faqs" component={FaqsScreen} options={{ title: 'FAQs' }} />
         <Stack.Screen name="Contact" component={ContactScreen} options={{ title: 'Contact us' }} />
         <Stack.Screen name="Page" component={PageScreen} options={{ title: '' }} />

@@ -25,17 +25,18 @@ export default function Account() {
       ],
     },
     {
-      title: 'Earn with Right Human',
+      title: 'Products',
       items: [
-        { icon: 'people-outline', label: 'My team & earnings', href: '/team', auth: true },
-        { icon: 'person-add-outline', label: 'Add member', href: '/add-member', auth: true },
-        { icon: 'cash-outline', label: 'Wallet & withdrawals', href: '/wallet', auth: true },
+        { icon: 'star-outline', label: 'New arrivals', href: '/list/new' },
+        { icon: 'flame-outline', label: 'Featured products', href: '/list/featured' },
+        { icon: 'ribbon-outline', label: 'Best products', href: '/list/best' },
+        { icon: 'pricetag-outline', label: "Today's deals", href: '/list/today' },
       ],
     },
     {
       title: 'Help',
       items: [
-        { icon: 'headset-outline', label: 'Talk to an expert', href: '/consult' },
+        { icon: 'headset-outline', label: 'Customer service', href: '/consult' },
         { icon: 'ticket-outline', label: 'Raise a support ticket', href: '/support', auth: true },
         { icon: 'logo-whatsapp', label: 'Chat on WhatsApp', onPress: () => wa.open() },
         { icon: 'help-circle-outline', label: 'FAQs', href: '/faqs' },
@@ -76,7 +77,7 @@ export default function Account() {
         ) : (
           <Card style={{ gap: space.md }}>
             <H2>Welcome to Right Human</H2>
-            <Small style={{ color: colors.muted }}>Login with your mobile number to track orders, save products and manage your team.</Small>
+            <Small style={{ color: colors.muted }}>Login with your mobile number to track orders and save products.</Small>
             <Button title="Login / Sign up" onPress={() => router.push('/login')} />
           </Card>
         )}
