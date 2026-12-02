@@ -79,3 +79,32 @@ are no active coupons.
 - `FIREBASE_CREDENTIALS_PATH`: path to the Firebase service-account JSON (from the old
   `storage/app/firebase/`), stored outside the repo.
 - Keep `LEGACY_APP_URL=https://righthuman.in`: links in notifications use it.
+
+## Endpoints used by the live mobile app (checked 1 Dec 2026)
+
+Source: `righthumanapp/src` (base URL `https://righthuman.in/api`). **Never rename, remove or change these** — the
+installed app calls them, and the next app version will reuse them.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `index?user_id=` | home |
+| GET | `productdetails?variant_id=&user_id=` | product page |
+| GET | `productSearch/{text}/{user_id}` | search |
+| GET | `Allcategory/Machine`, `Allproduct/{section_slug}` | categories / products |
+| GET | `viewallbestProduct/{uid}`, `viewallfeatureProduct/{uid}`, `viewalltodaydealProduct/{uid}`, `viewallnewArrival/{uid}` | listings |
+| GET | `cartData/{uid}`, `wishlistData/{uid}`, `fetchaddress/{uid}`, `orderdata/{uid}`, `cancelorder/{order_id}`, `lastorderget` | user data |
+| GET | `mlmlist/{uid}` | member list screen |
+| GET | `whatsapp_credentials`, `customer_care_number`, `about`, `contact`, `faqs`, `privacy_policy`, `return_policy`, `term_conditions` | content |
+| POST | `loginpostotp` `{phone}`, `verifyotppost` `{mobilenumber, otp, device_token}` | login (`device_token` required, as before) |
+| POST | `addtocart`, `addqtytocart`, `removeqtycart`, `removefromcart`, `addtowish`, `removefromwish` | cart / wishlist |
+| POST | `buy-now`, `buynow_caseondelivery`, `buynow_online`, `direct_order_cancel` | direct buy |
+| POST | `checkoutcart`, `checkoutcartonline`, `checkoutcartwallet`, `cart_order_cancel` | cart checkout (app reads `massege`) |
+| POST | `delivery-address`, `userprofile`, `update`, `ticketsupport` | account |
+| POST | `walletlist`, `walletrequestsend`, `mlmstore` (multipart) | wallet / members |
+
+Static files the app loads from `https://righthuman.in/public/…` (served from `LEGACY_PUBLIC_PATH`):
+`images/start.png`, `images/website/*`, `images/sliders/*`, `images/sections/category/*`, `product/images/*`,
+`product/images1/*`, `product/pdf/*`, `videos/videohuman1.mp4`, `videos/videohuman2.mp4`.
+
+Check results: all 23 GET endpoints return the same JSON shape (keys + types) as live Laravel; all POST endpoints
+were called on a local DB copy with the app's exact bodies and headers and return every field the app reads.
