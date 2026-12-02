@@ -19,7 +19,7 @@ export default function OrderSuccess() {
       <Card style={{ alignSelf: 'stretch', marginTop: space.xl, gap: 8 }}>
         <Row label="Order ID" value={`#${id}`} />
         {t ? <Row label="Order total" value={formatINR(t)} /> : null}
-        {method === 'wallet' ? <Row label="Paid from wallet" value={formatINR(t)} /> : p ? <Row label="Paid online" value={formatINR(p)} /> : null}
+        {p ? <Row label="Paid online" value={formatINR(p)} /> : null}
         {method === 'advance' && t > p ? <Row label="Pay on delivery" value={formatINR(t - p)} /> : null}
       </Card>
       <View style={{ alignSelf: 'stretch', gap: space.md, marginTop: space.xl }}>

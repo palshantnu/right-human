@@ -29,25 +29,25 @@ in `~/.gradle/gradle.properties`, then `cd android && ./gradlew bundleRelease`. 
 
 | Tab / screen | What it does | Old app endpoints |
 | --- | --- | --- |
-| Home | Banners, shop-by-business tiles, quiz + expert CTAs, deals / best / new / featured rails, trust, FAQs | `index?user_id=`, `Allcategory/Machine` |
+| Home | Banners, shop-by-business tiles, videos + customer service CTAs, deals / best / new / featured rails, trust, FAQs | `index?user_id=`, `Allcategory/Machine` |
 | Shop | Section categories → businesses → products, quick lists | `Allcategory/{cat}`, `Allproduct/{slug}`, `viewall*` |
-| Quiz (Find your business) | 5-question self-assessment → matched products + WhatsApp hand-off | `index` (all products) |
-| Learn | Product videos, guides, FAQs | `galleryshow` |
-| Account | Profile, orders, cart, wishlist, address, team, wallet, help, policies | see below |
+| Videos | Full-screen vertical reels (old app ShortVideo, same files) | `public/videos/videohuman{1,2}.mp4` |
+| Account | Profile, orders, cart, wishlist, address, product lists, help, policies | see below |
 | Product | Gallery, price / advance, options, offers, details, video, similar, Add to cart / Buy now | `productdetails`, `addtocart`, `addtowish`, `removefromwish` |
 | Search | Live search | `productSearch/{text}/{user_id}` |
 | Cart | Qty + / −, remove | `cartData/{id}`, `addqtytocart`, `removeqtycart`, `removefromcart` |
-| Checkout | Address, pay advance (rest COD) / pay full / wallet | `fetchaddress/{id}`, `delivery-address`, `buy-now`, `checkoutcart`, `checkoutcartonline`, `checkoutcartwallet`, `buynow_caseondelivery`, `buynow_online`, `cart_order_cancel`, `direct_order_cancel` |
-| Orders | Status tracker, track link, cancel, brochure, help | `orderdata/{id}`, `cancelorder/{id}` |
+| Checkout | Address, pay advance (rest COD) / pay full online | `fetchaddress/{id}`, `delivery-address`, `buy-now`, `checkoutcart`, `checkoutcartonline`, `buynow_caseondelivery`, `buynow_online`, `cart_order_cancel`, `direct_order_cancel` |
+| Orders (tab) | Status tracker, track link, cancel, brochure, help | `orderdata/{id}`, `cancelorder/{id}` |
 | Login | Mobile OTP | `loginpostotp`, `verifyotppost`, `userprofile` |
 | Profile | Name / email | `userprofile`, `update` |
-| Team, Add member, Wallet | MLM dashboard, members, withdrawals | `mlmlist/{id}`, `mlmstore`, `walletrequestsend`, `walletlist` |
-| Support, Consult, Contact, FAQs, Pages | Tickets, expert call / WhatsApp, content | `ticketsupport`, `whatsapp_credentials`, `customer_care_number`, `contact`, `faqs`, `about`, `privacy_policy`, `return_policy`, `term_conditions` |
+| Support, Customer service, Contact, FAQs, Pages | Tickets, call / WhatsApp, content | `ticketsupport`, `whatsapp_credentials`, `customer_care_number`, `contact`, `faqs`, `about`, `privacy_policy`, `return_policy`, `term_conditions` |
 
 All calls live in [`src/lib/api.ts`](src/lib/api.ts); each function names the endpoint and body it sends.
 
 ## Differences from the old app (on purpose)
 
+- **No MLM.** Register (MLM sign-up), Dashboard, Member list, Add member, wallet withdrawals and paying from the
+  wallet are left out. Login is mobile OTP only. Their API routes stay on the server for the old app.
 - **No Razorpay secret in the app.** The old app created Razorpay orders from the phone with the live key
   secret built in. This app opens Razorpay Checkout with the public key only (`gateway_key` from `buy-now`,
   or `razorpayKey` in `src/lib/config.ts`) and sends the Razorpay payment id as `razorpay_order_id`, in the same field and
@@ -65,10 +65,10 @@ src/screens/        one file per screen
 src/components/     UI kit, product card / grid / rail, banners, address form, Razorpay sheet, HTML view
 src/lib/            api.ts (all endpoints), types, assets (image URLs), config, formatting, storage
 src/store/          session, cart, wishlist, toasts
-src/data/           static copy (quiz, FAQs, how it works) and Indian states
+src/data/           static copy (FAQs, how it works, video reels) and Indian states
 android/, ios/      native projects (package / bundle id com.righthumanapp)
 ```
 
 Libraries: `@react-navigation/*`, `react-native-screens`, `react-native-safe-area-context`, `react-native-webview`
 (Razorpay Checkout, HTML pages), `@react-native-async-storage/async-storage` (session, same as the old app),
-`@react-native-vector-icons/ionicons`.
+`@react-native-vector-icons/ionicons`, `react-native-video` (Videos tab, as in the old app).

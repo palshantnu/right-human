@@ -52,73 +52,6 @@ export const homeFaqs = [
   { q: 'Will you help with licences?', a: 'Yes. We guide you on the registrations your business needs.' },
 ];
 
-/* ── Find your business quiz ─────────────────────────────────────────── */
-
-export type QuizOption = { id: string; label: string; icon?: IconName; hint?: string };
-export type QuizQuestion = { id: 'budget' | 'space' | 'interest' | 'time' | 'goal'; title: string; subtitle?: string; options: QuizOption[] };
-
-export const quiz: QuizQuestion[] = [
-  {
-    id: 'budget',
-    title: 'How much can you invest to start?',
-    subtitle: 'Machine + raw material for the first batch',
-    options: [
-      { id: '10000', label: 'Under ₹10,000', icon: 'wallet-outline' },
-      { id: '50000', label: '₹10,000 – ₹50,000', icon: 'wallet-outline' },
-      { id: '100000', label: '₹50,000 – ₹1,00,000', icon: 'wallet-outline' },
-      { id: 'any', label: 'Above ₹1,00,000', icon: 'wallet-outline' },
-    ],
-  },
-  {
-    id: 'space',
-    title: 'Where will you work from?',
-    options: [
-      { id: 'home', label: 'From home', icon: 'home-outline' },
-      { id: 'shop', label: 'Small shop', icon: 'storefront-outline' },
-      { id: 'factory', label: 'Factory / godown', icon: 'business-outline' },
-      { id: 'unsure', label: 'Not decided yet', icon: 'help-circle-outline' },
-    ],
-  },
-  {
-    id: 'interest',
-    title: 'Which business interests you?',
-    subtitle: 'Pick the closest one',
-    options: [
-      { id: 'water', label: 'Drinking water', icon: 'water-outline', hint: 'water' },
-      { id: 'ice', label: 'Ice candy & desserts', icon: 'ice-cream-outline', hint: 'ice' },
-      { id: 'food', label: 'Food & snacks', icon: 'fast-food-outline', hint: 'food' },
-      { id: 'packing', label: 'Packing & printing', icon: 'print-outline', hint: 'pack' },
-      { id: 'guide', label: 'Not sure, show me ideas', icon: 'bulb-outline', hint: 'guide' },
-    ],
-  },
-  {
-    id: 'time',
-    title: 'How much time can you give daily?',
-    options: [
-      { id: 'part', label: '2–4 hours (part time)', icon: 'time-outline' },
-      { id: 'full', label: 'Full day', icon: 'sunny-outline' },
-    ],
-  },
-  {
-    id: 'goal',
-    title: 'What do you want most?',
-    options: [
-      { id: 'side', label: 'Extra income on the side', icon: 'trending-up-outline' },
-      { id: 'main', label: 'My own full-time business', icon: 'rocket-outline' },
-      { id: 'grow', label: 'Grow my existing business', icon: 'stats-chart-outline' },
-    ],
-  },
-];
-
-/** Keywords matched against product names for each interest (catalog search, no hardcoded ids). */
-export const interestKeywords: Record<string, string[]> = {
-  water: ['water', 'ro ', 'bottle', 'pouch', 'filling'],
-  ice: ['ice', 'candy', 'kulfi', 'bingsu', 'snow', 'cream'],
-  food: ['food', 'snack', 'papad', 'namkeen', 'chips', 'masala', 'noodle', 'popcorn', 'roti', 'chapati'],
-  packing: ['pack', 'seal', 'print', 'label', 'sticker', 'wrap'],
-  guide: ['guide', 'book', 'formula'],
-};
-
 /* ── Expert consult (talk to a business expert) ──────────────────────── */
 
 export const consultTopics = [
@@ -127,4 +60,11 @@ export const consultTopics = [
   'Licence / registration help',
   'Order status / delivery',
   'Machine setup or repair',
+];
+
+/* ── Videos tab (old app ShortVideo: same files from righthuman.in/public/videos) ── */
+
+export const reels = [
+  { id: 'videohuman1', file: 'videos/videohuman1.mp4' },
+  { id: 'videohuman2', file: 'videos/videohuman2.mp4' },
 ];

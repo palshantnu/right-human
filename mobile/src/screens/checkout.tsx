@@ -1,9 +1,8 @@
 /**
- * Checkout for the cart (checkoutcart / checkoutcartonline / checkoutcartwallet) and buy now
+ * Checkout for the cart (checkoutcart / checkoutcartonline) and buy now
  * (buynow_caseondelivery / buynow_online). Same flow and request bodies as the old app:
  *   full    → pay the full amount online, then *online endpoint
  *   advance → pay the advance online, rest cash on delivery, then *cod endpoint with advance_amount
- *   wallet  → cart only, paid from wallet balance
  */
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router, useParams } from '../navigation/router';
@@ -23,7 +22,7 @@ import type { LegacyAddress } from '../lib/types';
 import { useStore } from '../store/StoreProvider';
 import { colors, radius, space } from '../theme';
 
-type Method = 'full' | 'advance' | 'wallet';
+type Method = 'full' | 'advance';
 type Line = { variant_id: number; product_id: number; name: string; image: string | null; quantity: number; price: number; advance: number };
 
 export default function Checkout() {
@@ -87,12 +86,11 @@ export default function Checkout() {
 
   const total = lines.reduce((s, l) => s + l.price * l.quantity, 0);
   const advance = lines.reduce((s, l) => s + l.advance * l.quantity, 0);
-  const payNow = method === 'full' ? total : method === 'advance' ? advance : 0;
+  const payNow = method === 'full' ? total : advance;
 
-  const options: { id: Method; title: string; text: string; show: boolean; icon: 'flash' | 'card' | 'wallet' }[] = [
+  const options: { id: Method; title: string; text: string; show: boolean; icon: 'flash' | 'card' }[] = [
     { id: 'advance', title: `Pay ${formatINR(advance)} advance now`, text: `Rest ${formatINR(total - advance)} cash on delivery`, show: advance > 0 && advance < total, icon: 'flash' },
     { id: 'full', title: 'Pay full amount online', text: `${formatINR(total)} via UPI, card or net banking`, show: true, icon: 'card' },
-    { id: 'wallet', title: 'Pay from wallet', text: 'Use your Right Human wallet balance', show: mode === 'cart', icon: 'wallet' },
   ];
 
   async function placeOrder(razorpayId: string) {
@@ -102,8 +100,6 @@ export default function Checkout() {
     if (mode === 'direct') {
       const body = { userId, address, product: lines![0], razorpayId, staffId };
       orderId = method === 'full' ? await api.buyNowOnline(body) : await api.buyNowCod(body, lines![0].advance);
-    } else if (method === 'wallet') {
-      orderId = await api.checkoutCartWallet(userId, address);
     } else {
       orderId = method === 'full' ? await api.checkoutCartOnline(userId, address, razorpayId) : await api.checkoutCartCod(userId, address, advance, razorpayId);
     }
@@ -119,16 +115,6 @@ export default function Checkout() {
       return;
     }
     setBusy(true);
-    if (method === 'wallet') {
-      try {
-        await placeOrder('');
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Order failed');
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
     setPay({
       key: gatewayKey,
       amount: payNow,
@@ -216,10 +202,10 @@ export default function Checkout() {
 
       <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
         <View style={{ flex: 1 }}>
-          <Small style={{ color: colors.muted }}>{method === 'wallet' ? 'From wallet' : 'Pay now'}</Small>
-          <Text style={styles.sumTotal}>{formatINR(method === 'wallet' ? total : payNow)}</Text>
+          <Small style={{ color: colors.muted }}>Pay now</Small>
+          <Text style={styles.sumTotal}>{formatINR(payNow)}</Text>
         </View>
-        <Button title={method === 'wallet' ? 'Place order' : 'Pay & place order'} variant="accent" size="lg" loading={busy} disabled={editing} onPress={submit} style={{ flex: 1.4 }} />
+        <Button title="Pay & place order" variant="accent" size="lg" loading={busy} disabled={editing} onPress={submit} style={{ flex: 1.4 }} />
       </View>
 
       <RazorpaySheet

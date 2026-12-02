@@ -8,7 +8,7 @@
 import { useRoute } from '@react-navigation/native';
 import { createNavigationContainerRef, StackActions } from '@react-navigation/native';
 
-export type TabName = 'Home' | 'Categories' | 'Quiz' | 'Learn' | 'Account';
+export type TabName = 'Home' | 'Categories' | 'Videos' | 'Orders' | 'Account';
 export type StackName =
   | 'Tabs'
   | 'Login'
@@ -19,13 +19,9 @@ export type StackName =
   | 'Product'
   | 'Section'
   | 'List'
-  | 'Orders'
   | 'Wishlist'
   | 'Address'
   | 'Profile'
-  | 'Team'
-  | 'AddMember'
-  | 'Wallet'
   | 'Support'
   | 'Consult'
   | 'Faqs'
@@ -43,8 +39,8 @@ export const navigationRef = createNavigationContainerRef<RootParams>();
 const TABS: Record<string, TabName> = {
   '': 'Home',
   categories: 'Categories',
-  quiz: 'Quiz',
-  learn: 'Learn',
+  videos: 'Videos',
+  orders: 'Orders',
   account: 'Account',
 };
 
@@ -58,13 +54,9 @@ const ROUTES: { path: string; name: StackName }[] = [
   { path: 'product/:id', name: 'Product' },
   { path: 'section/:slug', name: 'Section' },
   { path: 'list/:kind', name: 'List' },
-  { path: 'orders', name: 'Orders' },
   { path: 'wishlist', name: 'Wishlist' },
   { path: 'address', name: 'Address' },
   { path: 'profile', name: 'Profile' },
-  { path: 'team', name: 'Team' },
-  { path: 'add-member', name: 'AddMember' },
-  { path: 'wallet', name: 'Wallet' },
   { path: 'support', name: 'Support' },
   { path: 'consult', name: 'Consult' },
   { path: 'faqs', name: 'Faqs' },
