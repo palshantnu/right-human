@@ -31,7 +31,7 @@ in `~/.gradle/gradle.properties`, then `cd android && ./gradlew bundleRelease`. 
 | --- | --- | --- |
 | Home | Banners, shop-by-business tiles, videos + customer service CTAs, deals / best / new / featured rails, trust, FAQs | `index?user_id=`, `Allcategory/Machine` |
 | Shop | Section categories → businesses → products, quick lists | `Allcategory/{cat}`, `Allproduct/{slug}`, `viewall*` |
-| Videos | Full-screen vertical reels (old app ShortVideo, same files) | `public/videos/videohuman{1,2}.mp4` |
+| Videos | Full-screen vertical reels of product videos (YouTube or uploaded file) with the product card | `galleryshow` |
 | Account | Profile, orders, cart, wishlist, address, product lists, help, policies | see below |
 | Product | Gallery, price / advance, options, offers, details, video, similar, Add to cart / Buy now | `productdetails`, `addtocart`, `addtowish`, `removefromwish` |
 | Search | Live search | `productSearch/{text}/{user_id}` |
@@ -71,4 +71,4 @@ android/, ios/      native projects (package / bundle id com.righthumanapp)
 
 Libraries: `@react-navigation/*`, `react-native-screens`, `react-native-safe-area-context`, `react-native-webview`
 (Razorpay Checkout, HTML pages), `@react-native-async-storage/async-storage` (session, same as the old app),
-`@react-native-vector-icons/ionicons`, `react-native-video` (Videos tab, as in the old app).
+`@react-native-vector-icons/ionicons`, `react-native-video` (Videos tab, uploaded video files).

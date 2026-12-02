@@ -51,6 +51,9 @@ export type ProductDetail = {
 
 
 /** Logged-in user. user_id is what the old app sends as user_id in every request. */
+/** galleryshow row: a product video (Video is a YouTube link or an uploaded file name) */
+export type Video = { id: string; title: string | null; description: string | null; video: string | null; product: Product };
+
 export type SessionUser = { user_id: number; name: string | null; email: string | null; phone: string | null };
 
 export type CartItem = Product & { quantity: number; total: number };
