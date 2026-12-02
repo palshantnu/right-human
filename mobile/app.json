@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Right Human",
+    "slug": "right-human",
+    "scheme": "righthuman",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.righthumanapp",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.righthumanapp",
+      "versionCode": 17,
+      "adaptiveIcon": {
+        "backgroundColor": "#FF3D00",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-image",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#ffffff"
+        }
+      ]
+    ]
+  }
+}
