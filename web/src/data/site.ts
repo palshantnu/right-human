@@ -23,9 +23,19 @@ export const brand = {
   ] as const,
 } as const;
 
-/** wa.me link with an optional pre-filled message. */
-export function whatsappLink(message = 'Hi Right Human, I want to start a business. Please share details.') {
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+/** 10-digit numbers from the admin panel get India's 91 prefix (old site: phone=91{number}). */
+export function normalizeWhatsApp(number?: string | null): string {
+  const digits = String(number ?? '').replace(/\D/g, '');
+  if (digits.length === 10) return `91${digits}`;
+  return digits.length >= 11 ? digits : WHATSAPP_NUMBER;
+}
+
+/**
+ * WhatsApp chat link in the old site's format (api.whatsapp.com/send?phone=..&text=..).
+ * `number` is the admin "Manage Whatsapp" number (getWhatsAppNumber); falls back to the brand number.
+ */
+export function whatsappLink(message = 'Hi Right Human, I want to start a business. Please share details.', number?: string | null) {
+  return `https://api.whatsapp.com/send?phone=${normalizeWhatsApp(number)}&text=${encodeURIComponent(message)}`;
 }
 
 export const primaryNav: NavLink[] = [

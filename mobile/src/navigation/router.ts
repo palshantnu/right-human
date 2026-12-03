@@ -65,10 +65,14 @@ const ROUTES: { path: string; name: StackName }[] = [
   { path: 'web', name: 'Web' },
 ];
 
-/** Linking config for righthuman:// deep links (same paths as in-app navigation). */
+/**
+ * Linking config for righthuman:// deep links (same paths as in-app navigation), plus the website's
+ * product links (https://righthuman.in/product/show/{variant id}/{staff id?}) that the old app opened.
+ */
 export const linkingScreens = {
   Tabs: { screens: Object.fromEntries(Object.entries(TABS).map(([p, n]) => [n, p])) },
   ...Object.fromEntries(ROUTES.map((r) => [r.name, r.path])),
+  Product: { path: 'product/:id', alias: ['product/show/:id/:staff?'] },
 };
 
 export type Href = string | { pathname: string; params?: Record<string, string | number | undefined> };

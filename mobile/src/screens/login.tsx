@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { Button, H1, Small } from '../components/ui';
 import * as api from '../lib/api';
 import { authStorage } from '../lib/auth-storage';
+import { requestPushPermission, subscribeAllUsers } from '../lib/push';
 import { useStore } from '../store/StoreProvider';
 import { colors, radius, space } from '../theme';
 
@@ -25,6 +26,7 @@ export default function Login() {
     try {
       await api.sendLoginOtp(phone);
       setStep('otp');
+      requestPushPermission(); // old app asked on the OTP screen; the FCM token becomes device_token
       notify('success', 'OTP sent');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send OTP');
@@ -41,6 +43,7 @@ export default function Login() {
       const user = await api.verifyLoginOtp(phone, otp, await authStorage.deviceToken());
       const profile = await api.getProfile(user.user_id).catch(() => null);
       await login({ ...user, ...(profile ?? {}), user_id: user.user_id });
+      subscribeAllUsers(); // same as the old app: logged-in users get the admin's broadcast notifications
       notify('success', 'Welcome to Right Human');
       if (router.canGoBack()) router.back();
       if (redirect && redirect !== '/login' && redirect.startsWith('/')) router.navigate(redirect as never);

@@ -3,7 +3,7 @@
  * (/api/web/*); failures return empty data so builds and pages never crash.
  */
 import { cache } from 'react';
-import { ApiError, apiGetData } from '@/lib/api';
+import { ApiError, apiFetch, apiGetData } from '@/lib/api';
 import type { HomeData, MenuCategory, PagesData, ProductCardData, ProductDetail, ProductList, ProductSort, Section } from '@/types/catalog';
 
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
@@ -113,3 +113,11 @@ export const SPECIAL_LISTS: Record<string, string> = {
   best: 'Best Sellers',
   featured: 'Featured Products',
 };
+
+/** WhatsApp number from admin → Manage Whatsapp (old API /api/whatsapp_credentials), or null. */
+export const getWhatsAppNumber = cache(() =>
+  safe(async () => {
+    const res = await apiFetch<{ data?: { number?: string | null } | null }>('/api/whatsapp_credentials', { tags: ['pages'] });
+    return res?.data?.number ?? null;
+  }, null as string | null),
+);

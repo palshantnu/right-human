@@ -53,8 +53,22 @@ All calls live in [`src/lib/api.ts`](src/lib/api.ts); each function names the en
   or `razorpayKey` in `src/lib/config.ts`) and sends the Razorpay payment id as `razorpay_order_id`, in the same field and
   endpoint as before. Turn on **auto-capture** in the Razorpay dashboard so these payments are captured.
 - **No third-party state/city API key.** States come from a built-in list; city is typed.
-- `device_token` for `verifyotppost` is a per-install id until push notifications (Firebase) are added.
 - Brand: Right Human's own colours (same tokens as the website, `web/DESIGN.md`) and the RH icon from the old app.
+
+## Push notifications, product links, WhatsApp (same as the old app)
+
+- **Firebase Cloud Messaging** (Android): `@react-native-firebase/app` + `messaging`, config in
+  `android/app/google-services.json` (Firebase project `right-dcb76`, the same project the server uses).
+  - The FCM token is sent as `device_token` to `verifyotppost` → order-status pushes from the admin reach the phone.
+  - After login the app subscribes to the `all_users` topic → admin → **Notification** reaches everyone.
+  - Tapping a notification opens `data.product_link`; a notification while the app is open shows a dialog.
+  - Code: `src/lib/push.ts`, `src/components/PushListener.tsx`, background handler in `index.js`.
+  - iOS: not linked yet (no `GoogleService-Info.plist` / APNs key, like the old app) — see `react-native.config.js`.
+- **Product links open the app** (Android App Links): `https://righthuman.in/product/show/{variant id}/{staff id?}`.
+  The website serves `/.well-known/assetlinks.json` (same fingerprints as the old app); the staff id is kept and
+  sent as `staff_id`, like the old `employeeId`. `righthuman://product/{id}` works too.
+- **WhatsApp on the product page** sends that product's link (`https://righthuman.in/product/show/{variant id}`)
+  to the admin's WhatsApp number (`whatsapp_credentials`), like the old app.
 
 ## Structure
 

@@ -14,7 +14,7 @@ import { PriceTag } from '@/components/ui/PriceTag';
 import { Tabs } from '@/components/ui/Tabs';
 import { whatsappLink } from '@/data/site';
 import { asset, productImage, productVideo } from '@/lib/assets';
-import { getProduct, getSitemapEntries, productHref } from '@/lib/catalog';
+import { getProduct, getSitemapEntries, getWhatsAppNumber, productHref } from '@/lib/catalog';
 import { formatINR } from '@/lib/format';
 import { cleanHtml, textOnly } from '@/lib/html';
 import { absoluteUrl, buildMetadata } from '@/lib/seo';
@@ -65,7 +65,8 @@ export default async function ProductPage({ params }: Props) {
   const { product, variant } = p;
   const images = p.gallery.map((g, i) => ({ src: productImage(g.file, `product/${g.folder}`), alt: i === 0 ? product.name : `${product.name} – image ${i + 1}` }));
   if (!images.length) images.push({ src: productImage(null), alt: product.name });
-  const enquiry = whatsappLink(`Hi Right Human, I want details about "${product.name}" (${formatINR(variant.price)}). ${absoluteUrl(productHref(variant.id))}`);
+  // Same as the old site: WhatsApp opens with the product link (without the staff id) as the message.
+  const enquiry = whatsappLink(absoluteUrl(productHref(variant.id)), await getWhatsAppNumber());
   const video = productVideo(variant.video) ?? productVideo(variant.video_link);
   const actionProps = { productId: product.id, variantId: variant.id, name: product.name, price: variant.price, mrp: variant.mrp, inStock: variant.in_stock, whatsappHref: enquiry };
 

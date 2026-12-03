@@ -62,7 +62,8 @@ function Tabs() {
 }
 
 const linking: LinkingOptions<RootParams> = {
-  prefixes: ['righthuman://'],
+  // Website links open the app too (Android App Links: web/public/.well-known/assetlinks.json).
+  prefixes: ['righthuman://', 'https://righthuman.in', 'https://www.righthuman.in'],
   // Tabs is a nested navigator, which the flat RootParams type can't express.
   config: { screens: linkingScreens as unknown as PathConfigMap<RootParams> },
 };

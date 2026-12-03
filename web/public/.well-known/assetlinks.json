@@ -1,0 +1,30 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "com.righthumanapp",
+      "package_name": "com.righthumanapp",
+      "sha256_cert_fingerprints": [
+        "1C:D0:25:98:8F:D1:8E:A1:88:E0:99:DD:6A:17:39:37:55:42:10:79:96:17:61:0D:86:AD:07:2F:92:F2:5A:B4",
+         "8A:C5:A7:1F:C2:70:98:24:F3:FA:79:21:78:5F:9B:B2:F1:90:AC:5A:7A:05:4C:18:FD:AD:C7:D3:4C:73:F9:70",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.righthumanapp",
+      "sha256_cert_fingerprints": [
+        "1C:D0:25:98:8F:D1:8E:A1:88:E0:99:DD:6A:17:39:37:55:42:10:79:96:17:61:0D:86:AD:07:2F:92:F2:5A:B4",
+        "8A:C5:A7:1F:C2:70:98:24:F3:FA:79:21:78:5F:9B:B2:F1:90:AC:5A:7A:05:4C:18:FD:AD:C7:D3:4C:73:F9:70",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  }
+]

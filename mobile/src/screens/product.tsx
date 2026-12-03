@@ -167,7 +167,7 @@ export default function ProductScreen() {
           </View>
         ) : null}
 
-        <Pressable onPress={() => wa.open(`Hi Right Human, I want details about "${p.name}" (${formatINR(p.price)}).`)} style={[styles.section, styles.ask]} accessibilityRole="button">
+        <Pressable onPress={() => wa.open(`${config.siteUrl}/product/show/${p.variant_id}`)} style={[styles.section, styles.ask]} accessibilityRole="button">
           <Ionicons name="logo-whatsapp" size={24} color={colors.whatsapp} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontWeight: '700', color: colors.ink }}>Have a question about this machine?</Text>

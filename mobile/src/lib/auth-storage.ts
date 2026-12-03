@@ -1,5 +1,6 @@
 /** Logged-in user and per-install ids, kept in AsyncStorage (same as the old app). No auth token is stored: the legacy API only uses user_id. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getPushToken } from './push';
 import type { SessionUser } from './types';
 
 const USER_KEY = 'rh_user';
@@ -24,10 +25,12 @@ export const authStorage = {
   clear: () => delItem(USER_KEY),
 
   /**
-   * verifyotppost needs a device_token (FCM token in the old app). Until push is set up in this
-   * app we send a stable per-install id so the field is filled.
+   * device_token for verifyotppost: the Firebase (FCM) token, like the old app, so the server can send
+   * order-status pushes. Where push is unavailable (iOS for now) a stable per-install id fills the field.
    */
   async deviceToken(): Promise<string> {
+    const fcmToken = await getPushToken();
+    if (fcmToken) return fcmToken;
     const existing = await getItem(DEVICE_KEY);
     if (existing) return existing;
     const id = `rh-app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

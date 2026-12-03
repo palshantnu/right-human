@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1091186474940",
+    "project_id": "right-dcb76",
+    "storage_bucket": "right-dcb76.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1091186474940:android:85c9802c098b741865b5b9",
+        "android_client_info": {
+          "package_name": "com.righthumanapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDHRgOfyPU6rTfs659WAt5cW9QCIL_PiPo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

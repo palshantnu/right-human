@@ -9,7 +9,8 @@ import { Header } from '@/components/layout/Header';
 import { StoreProvider } from '@/components/providers/StoreProvider';
 import { siteConfig } from '@/config/site';
 import { announcements } from '@/data/home';
-import { brand, whatsappLink } from '@/data/site';
+import { brand, normalizeWhatsApp, whatsappLink } from '@/data/site';
+import { getWhatsAppNumber } from '@/lib/catalog';
 import { absoluteUrl, defaultOgImage, robotsFor } from '@/lib/seo';
 import './globals.css';
 
@@ -53,7 +54,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const whatsappNumber = await getWhatsAppNumber();
   return (
     <html lang={siteConfig.language} className={brandFont.variable}>
       <body className="flex min-h-screen flex-col">
@@ -71,7 +73,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </main>
           <Footer />
           <BottomNav />
-          <FloatingWhatsApp href={whatsappLink()} />
+          <FloatingWhatsApp href={whatsappLink(undefined, whatsappNumber)} number={normalizeWhatsApp(whatsappNumber)} siteUrl={siteConfig.url} />
         </StoreProvider>
       </body>
     </html>

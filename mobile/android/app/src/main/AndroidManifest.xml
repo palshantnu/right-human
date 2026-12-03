@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: push notifications (Firebase Cloud Messaging) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Android 11+: let the app open UPI apps (Razorpay), WhatsApp, the dialer and links -->
     <queries>
@@ -36,6 +38,17 @@
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="righthuman" />
+        </intent-filter>
+        <!-- Product links shared from the website / WhatsApp open in the app (verified with
+             https://righthuman.in/.well-known/assetlinks.json, same as the old app). -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+            <data android:host="righthuman.in" />
+            <data android:host="www.righthuman.in" />
+            <data android:pathPrefix="/product/show/" />
         </intent-filter>
       </activity>
     </application>

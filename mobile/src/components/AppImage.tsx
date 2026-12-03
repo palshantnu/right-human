@@ -17,7 +17,7 @@ export function AppImage({ uri, style, fit = 'contain', label }: { uri: string |
     <Image
       source={{ uri }}
       style={[{ backgroundColor: colors.surface }, style as StyleProp<ImageStyle>]}
-      resizeMode={fit}
+      resizeMode={'stretch'}
       accessibilityLabel={label}
       onError={() => setFailed(true)}
     />
