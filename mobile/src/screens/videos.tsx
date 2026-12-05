@@ -7,7 +7,7 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useIsFocused } from '@react-navigation/native';
 import { memo, useCallback, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
 import { WebView } from 'react-native-webview';
@@ -105,31 +105,35 @@ export default function Videos() {
   else if (q.error && !q.data) body = <ErrorState message={q.error} onRetry={q.reload} />;
   else if (!list.length) body = <Empty icon="play-circle-outline" title="No videos yet" text="Product videos will show here." action="Refresh" onAction={q.reload} />;
 
+  // Videos start below the status bar (it stays a black strip with light icons) instead of running under it.
   return (
-    <View style={[styles.root, body ? { backgroundColor: colors.surface, paddingTop: insets.top } : null]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-      {body ?? (height > 0 ? (
-        <FlatList
-          data={list}
-          keyExtractor={(v) => v.id}
-          renderItem={renderItem}
-          pagingEnabled
-          showsVerticalScrollIndicator={false}
-          getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
-          onViewableItemsChanged={onViewable}
-          viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
-          windowSize={3}
-          refreshControl={<RefreshControl refreshing={q.refreshing} onRefresh={q.refresh} tintColor={colors.white} />}
-        />
-      ) : null)}
-
+    <View style={[styles.root, { paddingTop: insets.top }, body ? { backgroundColor: colors.surface } : null]}>
+      {focused && !body ? <StatusBar barStyle="light-content" /> : null}
       {!body ? (
-        <View style={[styles.top, { top: insets.top + space.sm }]} pointerEvents="box-none">
+        // Own bar above the video, so it never covers YouTube's title / controls.
+        <View style={styles.top}>
           <Text style={styles.heading}>Videos</Text>
           <Pressable onPress={() => setMuted((m) => !m)} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute' : 'Mute'}>
             <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={20} color={colors.white} />
           </Pressable>
         </View>
       ) : null}
+      <View style={{ flex: 1 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+        {body ?? (height > 0 ? (
+          <FlatList
+            data={list}
+            keyExtractor={(v) => v.id}
+            renderItem={renderItem}
+            pagingEnabled
+            showsVerticalScrollIndicator={false}
+            getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
+            onViewableItemsChanged={onViewable}
+            viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+            windowSize={3}
+            refreshControl={<RefreshControl refreshing={q.refreshing} onRefresh={q.refresh} tintColor={colors.white} />}
+          />
+        ) : null)}
+      </View>
     </View>
   );
 }
@@ -137,7 +141,7 @@ export default function Videos() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  top: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  top: { height: 52, paddingHorizontal: space.lg, backgroundColor: '#000', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { color: colors.white, fontSize: 20, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   product: {

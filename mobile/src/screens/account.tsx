@@ -70,7 +70,7 @@ export default function Account() {
             <View style={{ flex: 1 }}>
               <H2>{user.name || 'Welcome!'}</H2>
               <Small style={{ color: colors.muted }}>+91 {user.phone}</Small>
-              {!user.name ? <Small style={{ color: colors.accent, fontWeight: '700', marginTop: 2 }}>Complete your profile</Small> : null}
+              {!user.name ? <Small style={{ color: colors.primary, fontWeight: '700', marginTop: 2 }}>Complete your profile</Small> : null}
             </View>
             <Ionicons name="create-outline" size={20} color={colors.primary} />
           </Card>

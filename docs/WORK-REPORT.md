@@ -127,5 +127,6 @@ bonus, website banners, category slider, subscription plans, delivery pincodes. 
 ## Where to find details
 
 - Developer handoff: `docs/HANDOFF.md`
+- Mobile app, old vs new (done / missing): `docs/APP-COMPARISON.md`
 - API references: `api/docs/LEGACY-API.md` (mobile app), `api/docs/WEBSITE-API.md`, `api/docs/ADMIN-API.md`
 - Website design notes: `web/DESIGN.md`

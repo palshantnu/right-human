@@ -44,7 +44,7 @@ export default function Categories() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
               {QUICK_LISTS.map((l) => (
                 <Pressable key={l.kind} style={styles.quick} onPress={() => router.push({ pathname: '/list/[kind]', params: { kind: l.kind } })} accessibilityRole="button">
-                  <Ionicons name={l.icon} size={18} color={colors.accent} />
+                  <Ionicons name={l.icon} size={18} color={colors.primary} />
                   <Text style={styles.quickText}>{l.label}</Text>
                 </Pressable>
               ))}

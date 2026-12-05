@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "hash:password": "node src/utils/cli-hash-password.js"
+    "hash:password": "node src/utils/cli-hash-password.js",
+    "migrate": "node src/scripts/migrate.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

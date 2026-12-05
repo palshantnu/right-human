@@ -6,6 +6,7 @@ import { productImage } from '@/lib/assets';
 import { textOnly } from '@/lib/html';
 import type { ProductCardData, ProductDetail } from '@/types/catalog';
 import type { Post } from '@/types/blog';
+import type { ReviewSummary } from '@/types/reviews';
 
 const orgId = `${siteConfig.url}/#organization`;
 
@@ -57,7 +58,8 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
 /**
  * Product with an Offer (no aggregateRating: there are no real reviews in the database).
  */
-export function productJsonLd(p: ProductDetail) {
+export function productJsonLd(p: ProductDetail, reviews?: ReviewSummary) {
+  const rated = reviews && reviews.count > 0;
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -75,6 +77,18 @@ export function productJsonLd(p: ProductDetail) {
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': orgId },
     },
+    ...(rated
+      ? {
+          aggregateRating: { '@type': 'AggregateRating', ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 },
+          review: reviews.items.slice(0, 5).map((r) => ({
+            '@type': 'Review',
+            author: { '@type': 'Person', name: r.name },
+            reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 },
+            ...(r.review ? { reviewBody: r.review } : {}),
+            ...(r.date ? { datePublished: String(r.date).slice(0, 10) } : {}),
+          })),
+        }
+      : {}),
   };
 }
 

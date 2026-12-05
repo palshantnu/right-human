@@ -66,8 +66,13 @@ async function collect(res, req, existing) {
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
   for (const [name, spec, file] of uploads) {
-    data[name] = await saveUpload(file, spec.dir, { kind: spec.type === 'file' ? spec.kind ?? 'any' : 'image', field: spec.from ?? name });
-    if (existing?.[name] && spec.removeOld !== false) await removeUpload(spec.dir, existing[name]);
+    const saved = await saveUpload(file, spec.dir, { kind: spec.type === 'file' ? spec.kind ?? 'any' : 'image', field: spec.from ?? name, base: spec.base });
+    // storage uploads keep the folder in the value ("blogs/x.jpg"), like Laravel's store()
+    data[name] = spec.base === 'storage' ? `${spec.dir}/${saved}` : saved;
+    if (existing?.[name] && spec.removeOld !== false) {
+      if (spec.base === 'storage') await removeUpload(spec.dir, String(existing[name]).split('/').pop(), 'storage');
+      else await removeUpload(spec.dir, existing[name]);
+    }
   }
   return data;
 }
@@ -110,7 +115,8 @@ export async function destroy(res, id) {
 
 export async function setStatus(res, id, status) {
   if (!res.status) throw new AppError('Not Found', 404);
-  if (!['0', '1'].includes(String(status))) throw new ValidationError({ status: ['The selected status is invalid.'] });
+  const allowed = (res.statusValues ?? [0, 1]).map(String);
+  if (!allowed.includes(String(status))) throw new ValidationError({ status: ['The selected status is invalid.'] });
   const row = await findRow(res, id);
   if (res.beforeStatus) await res.beforeStatus(row, Number(status));
   await update(res.table, { [res.status]: Number(status), ...(res.timestamps ? { updated_at: now() } : {}) }, '`id` = ?', [id]);

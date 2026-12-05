@@ -34,10 +34,10 @@ export default function Consult() {
       <View style={styles.hero}>
         <View style={styles.heroIcon}><Ionicons name="headset" size={30} color={colors.white} /></View>
         <H2 style={{ color: colors.white, marginTop: space.md }}>Free expert advice</H2>
-        <Small style={{ color: '#d1fae5', marginTop: 4 }}>Our business experts help you pick the right machine, plan your investment and set up production.</Small>
+        <Small style={{ color: '#ffe2d4', marginTop: 4 }}>Our business experts help you pick the right machine, plan your investment and set up production.</Small>
         <View style={styles.points}>
           {['Free, no obligation', 'Reply within working hours', 'Hindi & English'].map((p) => (
-            <View key={p} style={styles.point}><Ionicons name="checkmark-circle" size={16} color="#a7f3d0" /><Text style={styles.pointText}>{p}</Text></View>
+            <View key={p} style={styles.point}><Ionicons name="checkmark-circle" size={16} color="#ffc2a6" /><Text style={styles.pointText}>{p}</Text></View>
           ))}
         </View>
       </View>

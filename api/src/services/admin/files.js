@@ -41,9 +41,11 @@ function extensionOf(file) {
  * Validates and writes one file. kind: 'image' | 'pdf' | 'any'.
  * Name like Laravel's time().'.'.ext (plus a short random part so two files in one request never collide).
  */
-export async function saveUpload(file, dir, { kind = 'image', field = file?.fieldname, maxBytes } = {}) {
+export async function saveUpload(file, dir, { kind = 'image', field = file?.fieldname, maxBytes, base = 'legacy' } = {}) {
   if (!file) return null;
-  if (!config.legacy.publicPath) throw new AppError('LEGACY_PUBLIC_PATH is not configured on the server.', 500);
+  // base 'legacy' = old Laravel public/ folder (LEGACY_PUBLIC_PATH); 'storage' = this API's /storage folder
+  const root = base === 'storage' ? config.storage.path : config.legacy.publicPath;
+  if (!root) throw new AppError('LEGACY_PUBLIC_PATH is not configured on the server.', 500);
   const ext = extensionOf(file);
   if (kind === 'image' && !IMAGE_EXT.has(ext)) throw new ValidationError({ [field]: [`The ${field} must be an image.`] });
   if (kind === 'pdf' && ext !== 'pdf') throw new ValidationError({ [field]: [`The ${field} must be a file of type: pdf.`] });
@@ -51,7 +53,7 @@ export async function saveUpload(file, dir, { kind = 'image', field = file?.fiel
     throw new ValidationError({ [field]: [`The ${field} must not be greater than ${Math.round(maxBytes / 1024)} kilobytes.`] });
   }
   const safeDir = dir.replace(/\.\./g, '').replace(/[^a-zA-Z0-9/_-]/g, '');
-  const target = path.join(config.legacy.publicPath, safeDir);
+  const target = path.join(root, safeDir);
   await fs.mkdir(target, { recursive: true });
   const name = `${Math.floor(Date.now() / 1000)}${crypto.randomBytes(3).toString('hex')}.${ext}`;
   await fs.writeFile(path.join(target, name), file.buffer);
@@ -59,8 +61,9 @@ export async function saveUpload(file, dir, { kind = 'image', field = file?.fiel
 }
 
 /** @unlink(public_path(dir/name)) — never throws. */
-export async function removeUpload(dir, name) {
-  if (!name || !config.legacy.publicPath) return;
+export async function removeUpload(dir, name, base = 'legacy') {
+  const root = base === 'storage' ? config.storage.path : config.legacy.publicPath;
+  if (!name || !root) return;
   const safe = path.basename(String(name));
-  await fs.unlink(path.join(config.legacy.publicPath, dir, safe)).catch(() => {});
+  await fs.unlink(path.join(root, dir, safe)).catch(() => {});
 }

@@ -7,7 +7,12 @@ import * as users from '../controllers/user.controller.js';
 import * as uploads from '../controllers/upload.controller.js';
 import * as panel from '../controllers/admin/panel.controller.js';
 import * as m from '../controllers/admin/modules.controller.js';
-import { adminMultipart } from '../services/admin/files.js';
+import { adminMultipart, fileOf, saveUpload } from '../services/admin/files.js';
+import { recordAdminActivity, feed } from '../services/admin/activity.service.js';
+import { dashboard as dashboardV2 } from '../services/admin/dashboard.service.js';
+import { config } from '../config/env.js';
+import { ValidationError } from '../utils/AppError.js';
+import { success } from '../utils/response.js';
 import { authenticate } from '../middlewares/auth.js';
 import { requireAdmin } from '../middlewares/role.js';
 import { loadPermissions, requirePermission as can, requireType } from '../middlewares/adminPermission.js';
@@ -18,11 +23,24 @@ import { listUsersSchema } from '../validators/user.validator.js';
 const router = Router();
 
 // multipart/form-data (image uploads) is parsed for every admin route; JSON bodies are untouched
-router.use(authenticate, requireAdmin, loadPermissions, adminMultipart);
+router.use(authenticate, requireAdmin, loadPermissions, adminMultipart, recordAdminActivity);
 
 router.get('/session', panel.session);
-// Old dashboard showed the totals only to the super admin
-router.get('/dashboard', requireType('1'), panel.dashboard);
+// Dashboard (Dec 2026 layout). Staff (type 4) see their own sales only.
+const who = (req) => ({ adminType: req.adminType, userId: req.user.id, permissions: req.permissions });
+router.get('/dashboard', async (req, res) => success(res, await dashboardV2(who(req), req.query)));
+// Bell: admin activity + new orders / tickets / customers / reviews
+router.get('/activities', async (req, res) => success(res, await feed(who(req), { limit: req.query.limit })));
+// Images inside rich text (product description, blog): saved in the old public/ folder, returns an absolute URL
+router.post('/editor-image', can('product', 'websitecontent'), async (req, res) => {
+  const file = fileOf(req, 'file');
+  if (!file) throw new ValidationError({ file: ['Choose an image.'] });
+  // no SVG here: these files are served from the public folder without a sandbox
+  const okType = /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype) || /\.(jpe?g|png|webp|gif)$/i.test(file.originalname ?? '');
+  if (!okType) throw new ValidationError({ file: ['Use a JPG, PNG, WebP or GIF image.'] });
+  const name = await saveUpload(file, 'images/editor', { field: 'file', maxBytes: 5 * 1024 * 1024 });
+  return success(res, { url: `${config.appUrl}/public/images/editor/${name}` }, 'Image uploaded');
+});
 
 // Orders (sidebar "Orders" → permission "order"; delete / assign / commission only type 1 and 5)
 router.get('/orders', can('order', 'possale'), panel.orderList);

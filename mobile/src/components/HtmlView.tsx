@@ -11,10 +11,23 @@ const css = `
   a{color:${colors.primary}} ul,ol{padding-left:20px}
 `;
 
+/** Sends the content height now, after images/fonts load, and whenever the content resizes (e.g. width change). */
+const MEASURE = `(function(){
+  var el = document.getElementById('rh-content');
+  function s(){ if (el) window.ReactNativeWebView.postMessage(String(el.getBoundingClientRect().height)); }
+  s(); setTimeout(s, 300); setTimeout(s, 1200);
+  window.addEventListener('load', s);
+  if (window.ResizeObserver && el) new ResizeObserver(s).observe(el);
+  Array.prototype.forEach.call(document.images, function(img){ img.addEventListener('load', s); });
+})(); true;`;
+
 /** Admin-authored HTML (descriptions, policies). Grows to its content height inside a ScrollView. */
 export function HtmlView({ html, minHeight = 40 }: { html: string; minHeight?: number }) {
   const [height, setHeight] = useState(minHeight);
-  const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${cleanHtml(html)}</body></html>`;
+  // The content sits in #rh-content (display:flow-root keeps child margins inside it). Its own height is
+  // measured, not document.scrollHeight, which never drops below the WebView's current height and so left
+  // a big white gap whenever the first measurement came out too tall.
+  const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css} #rh-content{display:flow-root}</style></head><body><div id="rh-content">${cleanHtml(html)}</div></body></html>`;
   return (
     <View style={{ height }}>
       <WebView
@@ -22,10 +35,13 @@ export function HtmlView({ html, minHeight = 40 }: { html: string; minHeight?: n
         source={{ html: doc }}
         scrollEnabled={false}
         style={{ backgroundColor: 'transparent' }}
-        injectedJavaScript={`(function(){function s(){window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight))}s();setTimeout(s,300);setTimeout(s,1200);window.addEventListener('load',s);})();true;`}
+        injectedJavaScript={MEASURE}
         onMessage={(e) => {
           const h = Number(e.nativeEvent.data);
-          if (h > 0) setHeight(Math.max(minHeight, Math.ceil(h)));
+          if (h > 0) setHeight((prev) => {
+            const next = Math.max(minHeight, Math.ceil(h));
+            return Math.abs(next - prev) > 1 ? next : prev;
+          });
         }}
         onShouldStartLoadWithRequest={(req) => {
           if (req.url === 'about:blank' || req.url.startsWith('data:')) return true;

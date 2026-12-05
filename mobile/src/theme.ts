@@ -1,18 +1,23 @@
-/** Right Human design tokens (same palette as the website, web/DESIGN.md). */
+/**
+ * Right Human design tokens — same palette as the website (web/src/app/globals.css), taken from the logo:
+ * primary = logo red-orange (#DC3C0A; #B5300A for text/buttons so white text stays readable),
+ * accent = warm charcoal that pairs with it (main "Buy now" CTA, offer text).
+ */
 export const colors = {
-  primary: '#0f5a46', // primary-700
-  primaryDark: '#0a3b2f',
-  primarySoft: '#eef8f4',
-  primaryLine: '#cfe9de',
-  accent: '#c2410c', // accent-700, offers + main CTAs
-  accentDark: '#9a3412',
-  accentSoft: '#fff7ed',
-  ink: '#10231c',
-  text: '#334155',
-  muted: '#64748b',
-  line: '#e2e8f0',
-  surface: '#f5f8f6',
-  surfaceStrong: '#e9f0ec',
+  primary: '#b5300a', // primary-700
+  primaryDark: '#8e270c', // primary-800
+  primarySoft: '#fff3ed', // primary-50
+  primaryLine: '#ffe2d4', // primary-100
+  brand: '#dc3c0a', // logo colour (large shapes, badges)
+  accent: '#2e2622', // accent-700
+  accentDark: '#1d1714', // accent-800
+  accentSoft: '#f7f4f2', // accent-50
+  ink: '#1d1714',
+  text: '#3f3632',
+  muted: '#6b625d',
+  line: '#ece6e2',
+  surface: '#faf7f5',
+  surfaceStrong: '#f1ebe7',
   white: '#ffffff',
   danger: '#b91c1c',
   dangerSoft: '#fef2f2',
@@ -34,7 +39,7 @@ export const type = {
 };
 
 export const shadow = {
-  shadowColor: '#0a3b2f',
+  shadowColor: '#1d1714',
   shadowOpacity: 0.08,
   shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 },

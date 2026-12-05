@@ -71,6 +71,12 @@ Details:
    `/var/www/righthuman-secrets/`, `chmod 600`. `FIREBASE_CREDENTIALS_PATH` is already set.
 3. Test website OTP login on staging after step 1.
 
+## Dec 2026 additions
+
+New admin dashboard (staff sales, charts), notification bell, Blog, Ratings & Reviews, photo upload in the text
+editor. These need 3 NEW tables (`blogs`, `product_reviews`, `admin_activities`) — additive only, created by
+`npm run migrate -w api` (run automatically by `deploy/deploy.sh`). Details: `api/docs/ADMIN-API.md`.
+
 ## Local testing approach
 
 - A throwaway MySQL (Homebrew `mysqld`, port 3399) loaded with `humanrights.sql`; Razorpay keys in that copy are

@@ -121,3 +121,11 @@ export const getWhatsAppNumber = cache(() =>
     return res?.data?.number ?? null;
   }, null as string | null),
 );
+
+/** Shown ratings & reviews of a product (admin-added and approved customer reviews). */
+export const getProductReviews = cache((productId: number) =>
+  safe(
+    () => apiGetData<import('@/types/reviews').ReviewSummary>(`/api/web/products/${productId}/reviews`, { tags: ['reviews', `reviews:${productId}`], revalidate: 300 }),
+    { average: 0, count: 0, breakdown: {}, items: [] },
+  ),
+);

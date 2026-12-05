@@ -149,6 +149,94 @@ export const RESOURCES = {
     messages: { created: 'Bank details added successfully!', deleted: 'Bank record deleted successfully.' },
   },
 
+
+  // ── New (Dec 2026): blog posts for the website (/blog). Table: blogs (migrations/001). ──
+  blogs: {
+    title: 'Blog post',
+    table: 'blogs',
+    perm: ['websitecontent'],
+    timestamps: true,
+    status: 'status',
+    order: 'coalesce(published_at, created_at) desc, id desc',
+    fields: {
+      title: { required: true, label: 'title' },
+      slug: { label: 'slug' },
+      excerpt: { label: 'short summary' },
+      content: { required: true, label: 'content' },
+      image: { type: 'image', dir: 'blogs', base: 'storage', label: 'cover image' },
+      image_alt: { label: 'image description' },
+      meta_title: { label: 'meta title' },
+      meta_description: { label: 'meta description' },
+      author_name: { label: 'author' },
+      status: { type: 'int', options: [0, 1], label: 'status' },
+      published_at: { label: 'publish date' },
+    },
+    async beforeCreate(d, req) {
+      return {
+        ...d,
+        slug: await uniqueSlug('blogs', 'slug', d.slug || d.title),
+        status: d.status ?? 1,
+        published_at: d.published_at || now(),
+        author_name: d.author_name || 'Right Human',
+        created_by: req.user?.id ?? null,
+      };
+    },
+    async beforeUpdate(d, row) {
+      const out = { ...d };
+      if (d.slug !== undefined || d.title !== undefined) {
+        const wanted = d.slug || row.slug || d.title;
+        out.slug = await uniqueSlug('blogs', 'slug', wanted, { ignoreId: row.id });
+      }
+      return out;
+    },
+    deleteFiles: [],
+    messages: { created: 'Blog post saved', updated: 'Blog post updated', deleted: 'Blog post deleted', status: 'Blog status updated' },
+  },
+
+  // ── New (Dec 2026): product ratings & reviews. Admin adds them, customers can send them (status 0 = waiting). ──
+  reviews: {
+    title: 'Review',
+    table: 'product_reviews',
+    perm: ['product'],
+    timestamps: true,
+    status: 'status',
+    statusValues: [0, 1, 2], // 0 waiting, 1 shown, 2 hidden
+    fields: {
+      product_id: { type: 'int', required: true, label: 'product' },
+      name: { required: true, label: 'customer name' },
+      city: { label: 'city' },
+      rating: { type: 'int', required: true, options: [1, 2, 3, 4, 5], label: 'rating' },
+      title: { label: 'title' },
+      review: { label: 'review' },
+      reviewed_at: { label: 'review date' },
+    },
+    list: (req) => {
+      const where = [];
+      const params = [];
+      if (['0', '1', '2'].includes(String(req.query.status ?? ''))) {
+        where.push('r.status = ?');
+        params.push(Number(req.query.status));
+      }
+      if (req.query.product_id) {
+        where.push('r.product_id = ?');
+        params.push(req.query.product_id);
+      }
+      return select(
+        `select r.*, p.name as product_name, u.phone as user_phone
+         from product_reviews r left join products p on p.id = r.product_id left join users u on u.id = r.user_id
+         ${where.length ? `where ${where.join(' and ')}` : ''} order by r.id desc limit 1000`,
+        params,
+      );
+    },
+    async beforeCreate(d, req) {
+      if (!(await exists('select * from products where id = ?', [d.product_id]))) {
+        throw new ValidationError({ product_id: ['The selected product is invalid.'] });
+      }
+      // added from the admin panel = shown straight away
+      return { ...d, source: 'admin', status: 1, reviewed_at: d.reviewed_at || now().slice(0, 10), created_by: req.user?.id ?? null };
+    },
+    messages: { created: 'Review added', updated: 'Review updated', deleted: 'Review deleted', status: 'Review status updated' },
+  },
 };
 
 // ── hooks ────────────────────────────────────────────────────────────────────

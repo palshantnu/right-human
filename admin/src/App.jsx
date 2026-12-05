@@ -21,6 +21,7 @@ const catalog = () => import('./pages/modules/CategoryPages');
 const products = () => import('./pages/modules/ProductPages');
 const pos = () => import('./pages/modules/PosPages');
 const commission = () => import('./pages/modules/CommissionPages');
+const contentPages = () => import('./pages/modules/ContentPages');
 
 const WebsiteContent = named(settings, 'WebsiteContent');
 const Whatsapp = named(settings, 'Whatsapp');
@@ -47,6 +48,8 @@ const StockAlerts = named(pos, 'StockAlerts');
 const ExcelCommission = named(commission, 'ExcelCommission');
 const BankStatement = named(commission, 'BankStatement');
 const StaffCommission = named(commission, 'StaffCommission');
+const Blogs = named(contentPages, 'Blogs');
+const Reviews = named(contentPages, 'Reviews');
 
 /** perm: any of these rolepermission keys; types: users.type values (same rules as the sidebar). */
 const guard = (perm, types) => <RequirePermission perm={perm} types={types} />;
@@ -108,7 +111,11 @@ export default function App() {
             <Route element={guard(['notification'])}>
               <Route path="notification" element={<Notifications />} />
             </Route>
+            <Route element={guard(['websitecontent'])}>
+              <Route path="blogs" element={<Blogs />} />
+            </Route>
             <Route element={guard(['product'])}>
+              <Route path="reviews" element={<Reviews />} />
               <Route path="product" element={<Products />} />
               <Route path="product/new" element={<ProductForm key="new" />} />
               <Route path="product/:id/edit" element={<ProductForm key="edit" />} />

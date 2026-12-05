@@ -14,7 +14,8 @@ import { PriceTag } from '@/components/ui/PriceTag';
 import { Tabs } from '@/components/ui/Tabs';
 import { whatsappLink } from '@/data/site';
 import { asset, productImage, productVideo } from '@/lib/assets';
-import { getProduct, getSitemapEntries, getWhatsAppNumber, productHref } from '@/lib/catalog';
+import { getProduct, getProductReviews, getSitemapEntries, getWhatsAppNumber, productHref } from '@/lib/catalog';
+import { ProductReviews } from '@/components/product/ProductReviews';
 import { formatINR } from '@/lib/format';
 import { cleanHtml, textOnly } from '@/lib/html';
 import { absoluteUrl, buildMetadata } from '@/lib/seo';
@@ -63,6 +64,7 @@ export default async function ProductPage({ params }: Props) {
   if (!p) notFound();
 
   const { product, variant } = p;
+  const reviews = await getProductReviews(product.id);
   const images = p.gallery.map((g, i) => ({ src: productImage(g.file, `product/${g.folder}`), alt: i === 0 ? product.name : `${product.name} – image ${i + 1}` }));
   if (!images.length) images.push({ src: productImage(null), alt: product.name });
   // Same as the old site: WhatsApp opens with the product link (without the staff id) as the message.
@@ -78,7 +80,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <JsonLd data={productJsonLd(p)} />
+      <JsonLd data={productJsonLd(p, reviews)} />
       <StaffRef staffId={parsed.staff} />
 
       <Container className="pt-4 md:pt-6">
@@ -190,6 +192,10 @@ export default async function ProductPage({ params }: Props) {
           </Container>
         </section>
       ) : null}
+
+      <Container className="pb-10">
+        <ProductReviews productId={product.id} productName={product.name} summary={reviews} />
+      </Container>
 
       <ProductRail id="related-heading" title="You may also like" products={p.similar} />
       <StickyCtaBar {...actionProps} />

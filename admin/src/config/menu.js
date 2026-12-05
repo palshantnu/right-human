@@ -30,6 +30,8 @@ export const MENU = [
   { label: 'Payment Gateway', to: '/payment-gateway', perm: ['paymentgateway'], icon: 'card' },
   { label: 'Notification', to: '/notification', perm: ['notification'], icon: 'bell' },
   { label: 'Product', to: '/product', perm: ['product'], icon: 'box' },
+  { label: 'Ratings & Reviews', to: '/reviews', perm: ['product'], icon: 'star' },
+  { label: 'Blog', to: '/blogs', perm: ['websitecontent'], icon: 'pen' },
   {
     label: 'Order',
     perm: ['order'],

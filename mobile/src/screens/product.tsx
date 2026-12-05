@@ -12,6 +12,7 @@ import { ProductRail } from '../components/ProductCard';
 import { Badge, Button, Chip, ErrorState, H2, IconButton, Loading, Small } from '../components/ui';
 import { trustBadges } from '../data/content';
 import { useAsync } from '../hooks/useAsync';
+import { WhatsAppFab } from '../components/WhatsAppFab';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import * as api from '../lib/api';
 import { productImage, videoUrl, youtubeThumb } from '../lib/assets';
@@ -92,7 +93,7 @@ export default function ProductScreen() {
             <H2 style={{ flex: 1 }}>{p.name}</H2>
             <IconButton
               icon={saved ? 'heart' : 'heart-outline'}
-              color={saved ? colors.accent : colors.ink}
+              color={saved ? colors.brand : colors.ink}
               label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
               onPress={async () => {
                 await toggleWishlist(p);
@@ -195,6 +196,9 @@ export default function ProductScreen() {
         />
         <Button title={p.advance_amount > 0 ? `Book at ${formatINR(p.advance_amount)}` : 'Buy now'} variant="accent" disabled={!inStock} style={{ flex: 1 }} onPress={buyNow} />
       </View>
+
+      {/* Floating WhatsApp (old app): sends this product's link, kept above the Add to cart / Buy bar */}
+      <WhatsAppFab message={`${config.siteUrl}/product/show/${p.variant_id}`} bottom={insets.bottom + 88} />
     </View>
   );
 }

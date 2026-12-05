@@ -27,6 +27,9 @@ git pull --ff-only origin "$BRANCH"
 log "Installing dependencies (npm ci)"
 npm ci --no-audit --no-fund
 
+log "Database migrations (adds new tables only)"
+npm run migrate -w api
+
 # The web build (SSG/ISR) fetches data from the API, so the NEW API must be running
 # before the web build starts — otherwise new endpoints return 404 and the build fails.
 log "Reloading API first (web build reads from it)"

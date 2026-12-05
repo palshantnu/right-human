@@ -130,7 +130,11 @@ export function initialValues(fields, row, defaults = {}) {
   const out = { ...defaults };
   for (const f of fields) {
     if (f.type === 'image' || f.type === 'file') out[f.name] = null;
-    else if (row && (f.column ?? f.name) in row) out[f.name] = row[f.column ?? f.name] ?? '';
+    else if (row && (f.column ?? f.name) in row) {
+      const v = row[f.column ?? f.name] ?? '';
+      // date inputs need YYYY-MM-DD (DB gives "YYYY-MM-DD HH:MM:SS")
+      out[f.name] = f.type === 'date' && v ? String(v).slice(0, 10) : v;
+    }
     else if (!(f.name in out)) out[f.name] = f.type === 'checkbox' ? 0 : '';
   }
   return out;

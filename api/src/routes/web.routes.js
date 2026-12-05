@@ -7,6 +7,8 @@ import multer from 'multer';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import * as web from '../controllers/web/web.controller.js';
 import { authenticate } from '../middlewares/auth.js';
+import * as content from '../services/content.service.js';
+import { success } from '../utils/response.js';
 import { validate } from '../middlewares/validate.js';
 import * as s from '../validators/web.validator.js';
 import { error } from '../utils/response.js';
@@ -44,6 +46,8 @@ router.get('/videos', cache(300), web.videos);
 router.get('/pages', cache(300), web.pages);
 router.get('/sitemap', cache(300), web.sitemap);
 router.get('/states', cache(3600), web.states);
+// Ratings & reviews (shown ones only); customers send theirs below, after login
+router.get('/products/:productId/reviews', async (req, res) => success(res, await content.productReviews(Number(req.params.productId) || 0)));
 
 // auth
 router.post('/auth/send-otp', otpLimiter, validate(s.sendOtpSchema), web.sendOtp);
@@ -68,6 +72,11 @@ router.post('/checkout/quote', validate(s.quoteSchema), web.quote);
 router.post('/checkout/order', validate(s.placeOrderSchema), web.placeOrder);
 router.post('/checkout/confirm', validate(s.confirmPaymentSchema), web.confirmPayment);
 router.get('/orders/summary/:id', validate(s.idParam), web.orderSummary);
+
+router.post('/products/:productId/reviews', async (req, res) => {
+  const out = await content.submitReview(Number(req.params.productId) || 0, req.user, req.body ?? {});
+  return success(res, null, out.message, 201);
+});
 
 router.get('/account', web.dashboard);
 router.put('/account/profile', validate(s.profileSchema), web.updateProfile);

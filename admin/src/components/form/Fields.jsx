@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { publicAsset } from '../../api/admin';
+import { modApi, publicAsset } from '../../api/admin';
+import { env } from '../../config/env';
 
 export const inputCls =
   'block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 disabled:bg-slate-50';
@@ -82,7 +83,7 @@ export function Field({ field, value, onChange, error, existing }) {
   if (type === 'image' || type === 'file') {
     return (
       <Wrap id={id} label={label} error={error} hint={hint} className={field.className}>
-        <FilePicker id={id} accept={field.accept ?? (type === 'image' ? 'image/*' : undefined)} file={value instanceof File ? value : null} existing={existing && field.dir ? publicAsset(`${field.dir}/${existing}`) : null} image={type === 'image'} onChange={set} existingName={existing} />
+        <FilePicker id={id} accept={field.accept ?? (type === 'image' ? 'image/*' : undefined)} file={value instanceof File ? value : null} existing={existing ? (field.storage ? `${env.apiUrl}/storage/${existing}` : field.dir ? publicAsset(`${field.dir}/${existing}`) : null) : null} image={type === 'image'} onChange={set} existingName={existing} />
       </Wrap>
     );
   }
@@ -140,10 +141,14 @@ const TOOLS = [
   ['removeFormat', 'Clear', 'Clear formatting'],
 ];
 
-/** Small HTML editor (replaces Summernote) with a "HTML" toggle for raw editing. */
+/** Small HTML editor (replaces Summernote) with photo upload and a "HTML" toggle for raw editing. */
 export function RichText({ value, onChange, label }) {
   const ref = useRef(null);
+  const fileRef = useRef(null);
+  const savedRange = useRef(null);
   const [html, setHtml] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
     if (ref.current && ref.current.innerHTML !== value) ref.current.innerHTML = value || '';
   }, [value, html]);
@@ -156,6 +161,43 @@ export function RichText({ value, onChange, label }) {
     else document.execCommand(cmd, false);
     onChange(ref.current?.innerHTML ?? '');
   }
+  function pickPhoto() {
+    // remember the cursor so the photo goes where the user was typing
+    const sel = window.getSelection();
+    savedRange.current = sel && sel.rangeCount && ref.current?.contains(sel.anchorNode) ? sel.getRangeAt(0) : null;
+    setError('');
+    fileRef.current?.click();
+  }
+  async function upload(file) {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const res = await modApi.postForm('editor-image', { file });
+      const url = res.data?.url;
+      if (!url) throw new Error('Upload failed');
+      const alt = (file.name || 'photo').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+      const tag = `<img src="${url}" alt="${alt.replace(/"/g, '')}" style="max-width:100%;height:auto">`;
+      if (html) {
+        onChange(`${value || ''}\n<p>${tag}</p>`);
+      } else {
+        ref.current?.focus();
+        const sel = window.getSelection();
+        if (savedRange.current && sel) {
+          sel.removeAllRanges();
+          sel.addRange(savedRange.current);
+          document.execCommand('insertHTML', false, `<p>${tag}</p>`);
+        } else if (ref.current) {
+          ref.current.insertAdjacentHTML('beforeend', `<p>${tag}</p>`);
+        }
+        onChange(ref.current?.innerHTML ?? '');
+      }
+    } catch (err) {
+      setError(err.message || 'Could not upload the photo');
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
   return (
     <div className="rounded-md border border-slate-300 bg-white focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/20">
       <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 px-2 py-1">
@@ -166,10 +208,15 @@ export function RichText({ value, onChange, label }) {
               </button>
             ))
           : null}
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={pickPhoto} disabled={uploading} className="rounded px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60" title="Add a photo">
+          {uploading ? 'Uploading…' : '🖼 Photo'}
+        </button>
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
         <button type="button" onClick={() => setHtml((v) => !v)} className="ml-auto rounded px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100">
           {html ? 'Editor' : 'HTML'}
         </button>
       </div>
+      {error ? <p className="px-3 pt-2 text-xs text-red-600">{error}</p> : null}
       {html ? (
         <textarea aria-label={label} className="block min-h-48 w-full rounded-b-md p-3 font-mono text-xs focus:outline-none" value={value} onChange={(e) => onChange(e.target.value)} />
       ) : (
@@ -181,7 +228,7 @@ export function RichText({ value, onChange, label }) {
           contentEditable
           suppressContentEditableWarning
           onInput={(e) => onChange(e.currentTarget.innerHTML)}
-          className="prose-sm min-h-48 max-w-none p-3 text-sm focus:outline-none [&_a]:text-brand-600 [&_a]:underline [&_h3]:text-base [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+          className="prose-sm min-h-48 max-w-none p-3 text-sm focus:outline-none [&_a]:text-brand-600 [&_a]:underline [&_h3]:text-base [&_h3]:font-semibold [&_img]:my-2 [&_img]:max-h-80 [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
         />
       )}
     </div>

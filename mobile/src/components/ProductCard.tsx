@@ -39,7 +39,7 @@ export const ProductCard = memo(function ProductCard({ product, width }: { produ
           accessibilityLabel={saved ? 'Remove from wishlist' : 'Save to wishlist'}
           style={styles.heart}
         >
-          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={18} color={saved ? colors.accent : colors.muted} />
+          <Ionicons name={saved ? 'heart' : 'heart-outline'} size={18} color={saved ? colors.brand : colors.muted} />
         </Pressable>
       </View>
       <View style={styles.body}>

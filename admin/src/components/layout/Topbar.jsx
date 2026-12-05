@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
+import { NotificationBell } from './NotificationBell';
 
 /** Top bar: order search (old navbar "search_order": phone / order number / track number) + logout. */
 export function Topbar({ onMenuClick }) {
@@ -50,7 +51,8 @@ export function Topbar({ onMenuClick }) {
           </button>
         </form>
       ) : null}
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex items-center gap-3">
+        <NotificationBell />
         <span className="hidden text-sm text-slate-600 md:inline">{session?.user?.name}</span>
         {isType('1') ? (
           <Link to="/change-password" className="hidden text-sm text-slate-600 hover:text-brand-600 sm:inline">
