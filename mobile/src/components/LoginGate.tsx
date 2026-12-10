@@ -1,7 +1,7 @@
 /**
  * After one minute in the app a logged-out user must log in: a full-screen login that cannot be
- * closed (no close button, Android back does nothing). The minute is counted from the first launch
- * and kept in AsyncStorage, so restarting the app does not reset it.
+ * closed (no close button, Android back does nothing). The minute counts per visit: restarting the
+ * app does not reset it, but after the app has been closed for 30 minutes the next visit gets a fresh minute.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
@@ -12,14 +12,29 @@ import { useStore } from '../store/StoreProvider';
 import { colors } from '../theme';
 
 const FREE_MS = 60_000;
-const START_KEY = 'rh_visit_start';
+const VISIT_KEY = 'rh_visit';
+/** A visit ends when the app has not been open for this long; the next visit gets a fresh minute. */
+const NEW_VISIT_GAP = 30 * 60_000;
 
-async function startedAt(): Promise<number> {
-  const v = Number(await AsyncStorage.getItem(START_KEY).catch(() => null));
-  if (v > 0 && v <= Date.now()) return v;
+type Visit = { start: number; seen: number };
+async function readVisit(): Promise<Visit | null> {
+  try {
+    const v = JSON.parse((await AsyncStorage.getItem(VISIT_KEY)) ?? 'null') as Visit | null;
+    return v && v.start > 0 && v.seen > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+async function visitStart(): Promise<number> {
   const now = Date.now();
-  await AsyncStorage.setItem(START_KEY, String(now)).catch(() => undefined);
-  return now;
+  const v = await readVisit();
+  const start = v && now - v.seen < NEW_VISIT_GAP && v.start <= now ? v.start : now;
+  await AsyncStorage.setItem(VISIT_KEY, JSON.stringify({ start, seen: now })).catch(() => undefined);
+  return start;
+}
+async function touchVisit() {
+  const v = await readVisit();
+  if (v) await AsyncStorage.setItem(VISIT_KEY, JSON.stringify({ ...v, seen: Date.now() })).catch(() => undefined);
 }
 
 export function LoginGate() {
@@ -33,7 +48,8 @@ export function LoginGate() {
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
     let live = true;
-    startedAt().then((t0) => {
+    const alive = setInterval(touchVisit, 15_000);
+    visitStart().then((t0) => {
       if (!live) return;
       const wait = t0 + FREE_MS - Date.now();
       if (wait <= 0) setDue(true);
@@ -41,6 +57,7 @@ export function LoginGate() {
     });
     return () => {
       live = false;
+      clearInterval(alive);
       if (timer) clearTimeout(timer);
     };
   }, [ready, user]);

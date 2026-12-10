@@ -8,8 +8,6 @@ import { LoginOtp } from './LoginOtp';
 
 /** Visitors can explore for this long before they must log in. */
 const FREE_MS = 60_000;
-const START_KEY = 'rh_visit_start';
-
 /**
  * Pages that stay open without login: the login page itself, the partner form, the account
  * deletion request and the policy pages (Google Play and payment providers need them public).
@@ -18,21 +16,41 @@ const OPEN = [/^\/user\/login/, /^\/partner\//, /^\/userdeleteview/, /^\/(privac
 // Search engines and link previews read pages without logging in (an overlay would hurt SEO).
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|lighthouse|headless/i;
 
-function startedAt(): number {
+const VISIT_KEY = 'rh_visit';
+/** A visit ends when the site has not been open for this long; the next visit gets a fresh minute. */
+const NEW_VISIT_GAP = 30 * 60_000;
+
+type Visit = { start: number; seen: number };
+function readVisit(): Visit | null {
   try {
-    const v = Number(localStorage.getItem(START_KEY));
-    if (v > 0 && v <= Date.now()) return v;
-    const now = Date.now();
-    localStorage.setItem(START_KEY, String(now));
-    return now;
+    const v = JSON.parse(localStorage.getItem(VISIT_KEY) ?? 'null') as Visit | null;
+    return v && v.start > 0 && v.seen > 0 ? v : null;
   } catch {
-    return Date.now();
+    return null;
   }
+}
+/** Start of the current visit (refreshing or moving between pages does not reset it). */
+function visitStart(): number {
+  const now = Date.now();
+  const v = readVisit();
+  const start = v && now - v.seen < NEW_VISIT_GAP && v.start <= now ? v.start : now;
+  try {
+    localStorage.setItem(VISIT_KEY, JSON.stringify({ start, seen: now }));
+  } catch {
+    /* private mode: the minute counts for this page only */
+  }
+  return start;
+}
+/** Marks the site as still open (keeps the visit alive). */
+function touchVisit() {
+  const v = readVisit();
+  if (v) localStorage.setItem(VISIT_KEY, JSON.stringify({ ...v, seen: Date.now() }));
 }
 
 /**
  * After one minute on the site a logged-out visitor sees a login window that cannot be closed.
- * The minute counts across pages and reloads (stored in localStorage), so a refresh does not reset it.
+ * The minute counts per visit, across pages and reloads (a refresh does not reset it); a visit ends
+ * after the site has been closed for 30 minutes.
  */
 export function LoginGate() {
   const { ready, loggedIn } = useStore();
@@ -44,10 +62,17 @@ export function LoginGate() {
   useEffect(() => {
     if (!ready || loggedIn) return setDue(false);
     if (typeof navigator !== 'undefined' && BOT.test(navigator.userAgent)) return;
-    const wait = startedAt() + FREE_MS - Date.now();
-    if (wait <= 0) return setDue(true);
+    const wait = visitStart() + FREE_MS - Date.now();
+    const alive = setInterval(touchVisit, 15_000);
+    if (wait <= 0) {
+      setDue(true);
+      return () => clearInterval(alive);
+    }
     const t = setTimeout(() => setDue(true), wait);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      clearInterval(alive);
+    };
   }, [ready, loggedIn]);
 
   const open = due && !loggedIn && !exempt;

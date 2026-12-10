@@ -86,8 +86,8 @@ Later in Dec 2026 (client requests):
   earned when the order is Delivered/Completed, admin marks it paid. Partners (only they) see **Refer & Earn** on web
   dashboard and in the app Account tab. Tables: migration `002_referral_program.sql`. Code: `api/src/services/referral.service.js`.
   The live app is not affected: `verifyotppost` only accepts an extra optional `ref_code`, response unchanged.
-- **1-minute login**: logged-out visitors get a login window they cannot close after 60 s (counted from the first
-  visit, survives reloads). Web: `web/src/components/shop/LoginGate.tsx` (policy pages, partner form, account
+- **1-minute login**: logged-out visitors get a login window they cannot close after 60 s of each visit (reloads do
+  not reset it; a new visit starts after the site/app was closed for 30 min). Web: `web/src/components/shop/LoginGate.tsx` (policy pages, partner form, account
   deletion page and search bots are exempt). App: `mobile/src/components/LoginGate.tsx` (Android back does nothing).
 - **10 languages** (English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Urdu with right-to-left,
   Malayalam). Text goes through `POST /api/web/translate`: built-in words (`api/src/data/ui-translations.js`) → DB
