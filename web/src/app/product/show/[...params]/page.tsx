@@ -88,7 +88,7 @@ export default async function ProductPage({ params }: Props) {
       </Container>
 
       <Container className="grid gap-8 pt-4 pb-10 lg:grid-cols-2 lg:gap-12">
-        <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="lg:sticky lg:top-24 lg:z-20 lg:self-start">
           <ProductGallery images={images} badge={variant.discount >= 5 ? <Badge tone="discount">{variant.discount}% OFF</Badge> : null} />
         </div>
 
