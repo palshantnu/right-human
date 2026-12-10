@@ -27,7 +27,9 @@ export type StackName =
   | 'Faqs'
   | 'Contact'
   | 'Page'
-  | 'Web';
+  | 'Web'
+  | 'Ref'
+  | 'Refer';
 
 type Params = Record<string, string>;
 // Every screen takes optional string params; the path table below is the source of truth.
@@ -63,6 +65,8 @@ const ROUTES: { path: string; name: StackName }[] = [
   { path: 'contact', name: 'Contact' },
   { path: 'page/:key', name: 'Page' },
   { path: 'web', name: 'Web' },
+  { path: 'r/:code', name: 'Ref' },
+  { path: 'refer', name: 'Refer' },
 ];
 
 /**

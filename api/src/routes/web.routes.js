@@ -8,6 +8,8 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import * as web from '../controllers/web/web.controller.js';
 import { authenticate } from '../middlewares/auth.js';
 import * as content from '../services/content.service.js';
+import * as referral from '../services/referral.service.js';
+import { LANGUAGES, isLanguage, translateTexts } from '../services/translate.service.js';
 import { success } from '../utils/response.js';
 import { validate } from '../middlewares/validate.js';
 import * as s from '../validators/web.validator.js';
@@ -46,6 +48,25 @@ router.get('/videos', cache(300), web.videos);
 router.get('/pages', cache(300), web.pages);
 router.get('/sitemap', cache(300), web.sitemap);
 router.get('/states', cache(3600), web.states);
+// Referral program: partner invite form and referral link check (public)
+const applyLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => ipKeyGenerator(req.ip), handler: (_req, res) => res.status(429).json({ message: 'Too many requests. Please try again later.' }) });
+router.get('/referral/invite/:code', async (req, res) => success(res, await referral.inviteInfo(req.params.code)));
+router.post('/referral/invite/:code', applyLimiter, async (req, res) => {
+  const out = await referral.apply(req.params.code, req.body ?? {});
+  return success(res, null, out.message, 201);
+});
+// Languages: list + translate page / product text (website and app). Built-in words, cache, then Google.
+const translateLimiter = rateLimit({ windowMs: 60_000, limit: 120, keyGenerator: (req) => ipKeyGenerator(req.ip), handler: (_req, res) => res.status(429).json({ message: 'Too many requests. Please try again later.' }) });
+router.get('/languages', (_req, res) => success(res, LANGUAGES));
+router.post('/translate', translateLimiter, async (req, res) => {
+  const { lang, texts, format } = req.body ?? {};
+  if (!isLanguage(lang)) return error(res, 'Unknown language', 422);
+  if (!Array.isArray(texts) || texts.length > 150 || texts.some((t) => typeof t !== 'string' || t.length > 20_000) || texts.reduce((n, t) => n + t.length, 0) > 60_000) {
+    return error(res, 'Send up to 150 texts (60,000 characters) at a time', 422);
+  }
+  return success(res, await translateTexts(texts, lang, { html: format === 'html' }));
+});
+router.get('/referral/code/:code', async (req, res) => success(res, await referral.refInfo(req.params.code)));
 // Ratings & reviews (shown ones only); customers send theirs below, after login
 router.get('/products/:productId/reviews', async (req, res) => success(res, await content.productReviews(Number(req.params.productId) || 0)));
 
@@ -78,6 +99,8 @@ router.post('/products/:productId/reviews', async (req, res) => {
   return success(res, null, out.message, 201);
 });
 
+// "Refer & Earn" — data only for approved partners (null for everyone else, so the option stays hidden)
+router.get('/account/referral', async (req, res) => success(res, await referral.myReferral(req.user.id)));
 router.get('/account', web.dashboard);
 router.put('/account/profile', validate(s.profileSchema), web.updateProfile);
 router.delete('/account', web.deleteAccount);

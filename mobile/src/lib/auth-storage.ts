@@ -6,6 +6,8 @@ import type { SessionUser } from './types';
 const USER_KEY = 'rh_user';
 const DEVICE_KEY = 'rh_device';
 const STAFF_KEY = 'rh_staff';
+const REF_KEY = 'rh_ref';
+const REF_DAYS = 30;
 
 const getItem = (k: string) => AsyncStorage.getItem(k);
 const setItem = (k: string, v: string) => AsyncStorage.setItem(k, v);
@@ -41,4 +43,18 @@ export const authStorage = {
   /** Staff referral id (old app: employeeId from shared product links), sent as staff_id */
   getStaff: () => getItem(STAFF_KEY),
   setStaff: (id: string) => (/^\d{1,11}$/.test(id) ? setItem(STAFF_KEY, id) : Promise.resolve()),
+
+  /** Partner referral code from a /r/{code} link; sent once as ref_code at login, kept 30 days. */
+  async getRef(): Promise<string | null> {
+    try {
+      const raw = await getItem(REF_KEY);
+      const v = raw ? (JSON.parse(raw) as { code: string; at: number }) : null;
+      if (!v || Date.now() - v.at > REF_DAYS * 86400000) return null;
+      return v.code;
+    } catch {
+      return null;
+    }
+  },
+  setRef: (code: string) => (/^[A-Za-z0-9]{4,32}$/.test(code) ? setItem(REF_KEY, JSON.stringify({ code, at: Date.now() })) : Promise.resolve()),
+  clearRef: () => delItem(REF_KEY),
 };

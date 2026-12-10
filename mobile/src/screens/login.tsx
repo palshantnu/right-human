@@ -12,6 +12,18 @@ import { colors, radius, space } from '../theme';
 
 export default function Login() {
   const { redirect } = useParams<{ redirect?: string }>();
+  return (
+    <LoginForm
+      onDone={() => {
+        if (router.canGoBack()) router.back();
+        if (redirect && redirect !== '/login' && redirect.startsWith('/')) router.navigate(redirect as never);
+      }}
+    />
+  );
+}
+
+/** The phone → OTP form; also shown by the 1-minute login gate (components/LoginGate). */
+export function LoginForm({ onDone, title }: { onDone: () => void; title?: string }) {
   const { login, notify } = useStore();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
@@ -40,13 +52,13 @@ export default function Login() {
     if (!/^[0-9]{6}$/.test(otp)) return setError('Enter the 6 digit OTP');
     setBusy(true);
     try {
-      const user = await api.verifyLoginOtp(phone, otp, await authStorage.deviceToken());
+      const user = await api.verifyLoginOtp(phone, otp, await authStorage.deviceToken(), await authStorage.getRef());
+      authStorage.clearRef();
       const profile = await api.getProfile(user.user_id).catch(() => null);
       await login({ ...user, ...(profile ?? {}), user_id: user.user_id });
       subscribeAllUsers(); // same as the old app: logged-in users get the admin's broadcast notifications
       notify('success', 'Welcome to Right Human');
-      if (router.canGoBack()) router.back();
-      if (redirect && redirect !== '/login' && redirect.startsWith('/')) router.navigate(redirect as never);
+      onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Login failed');
     } finally {
@@ -58,7 +70,7 @@ export default function Login() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.white }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
         <View style={styles.badge}><Ionicons name="person" size={30} color={colors.white} /></View>
-        <H1 style={{ marginTop: space.lg }}>{step === 'phone' ? 'Login or sign up' : 'Verify your number'}</H1>
+        <H1 style={{ marginTop: space.lg }}>{step === 'phone' ? title ?? 'Login or sign up' : 'Verify your number'}</H1>
         <Small style={{ color: colors.muted, marginTop: 6 }}>
           {step === 'phone' ? 'We will send a 6 digit OTP to your mobile number. New numbers get an account automatically.' : `Enter the OTP sent to +91 ${phone}`}
         </Small>

@@ -5,6 +5,7 @@ import { Container } from '@/components/ui/Container';
 import { brand, primaryNav, whatsappLink } from '@/data/site';
 import { getMenu } from '@/lib/catalog';
 import { AccountLink, CartBadge } from './CartBadge';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileMenu } from './MobileMenu';
 import { SearchBox } from './SearchBox';
 import { ShopMenu } from './ShopMenu';
@@ -19,7 +20,9 @@ export async function Header() {
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <Container className="flex h-16 items-center gap-3 lg:h-[72px]">
         <MobileMenu nav={primaryNav} categories={categories} whatsappHref={whatsappLink()} phone={brand.concernsPhone} />
-        <Logo />
+        <span translate="no" className="notranslate contents">
+          <Logo />
+        </span>
 
         <nav aria-label="Main" className="ml-2 hidden lg:block">
           <ul className="flex items-center gap-1">
@@ -51,6 +54,7 @@ export async function Header() {
         <SearchBox className="ml-auto hidden w-52 xl:block 2xl:w-72" />
 
         <div className="ml-auto flex items-center gap-0.5 xl:ml-2">
+          <LanguageSwitcher />
           <Link href="/products" className={`${iconLink} xl:hidden`} aria-label="Search products">
             <Icon name="search" size={22} />
           </Link>

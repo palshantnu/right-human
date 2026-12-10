@@ -77,6 +77,25 @@ New admin dashboard (staff sales, charts), notification bell, Blog, Ratings & Re
 editor. These need 3 NEW tables (`blogs`, `product_reviews`, `admin_activities`) — additive only, created by
 `npm run migrate -w api` (run automatically by `deploy/deploy.sh`). Details: `api/docs/ADMIN-API.md`.
 
+Later in Dec 2026 (client requests):
+
+- **Partner referral program** (replaces the old MLM idea; old MLM / wallet stays off). Staff create an invite link →
+  the person fills `/partner/join/{code}` → staff + admin see the request in admin **Referral Program** → admin approves
+  with a commission % → the partner gets `https://righthuman.in/r/{code}` (opens the app via App Links, else the
+  website) → customers who log in for the first time through it are linked to the partner → commission per order,
+  earned when the order is Delivered/Completed, admin marks it paid. Partners (only they) see **Refer & Earn** on web
+  dashboard and in the app Account tab. Tables: migration `002_referral_program.sql`. Code: `api/src/services/referral.service.js`.
+  The live app is not affected: `verifyotppost` only accepts an extra optional `ref_code`, response unchanged.
+- **1-minute login**: logged-out visitors get a login window they cannot close after 60 s (counted from the first
+  visit, survives reloads). Web: `web/src/components/shop/LoginGate.tsx` (policy pages, partner form, account
+  deletion page and search bots are exempt). App: `mobile/src/components/LoginGate.tsx` (Android back does nothing).
+- **10 languages** (English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Urdu with right-to-left,
+  Malayalam). Text goes through `POST /api/web/translate`: built-in words (`api/src/data/ui-translations.js`) → DB
+  cache (`003_translations.sql`) → Google Cloud Translation. **Needs `GOOGLE_TRANSLATE_API_KEY`** in `api/.env`;
+  without it only menu/button words change language. Web: globe switcher in the header + `PageTranslator`
+  (put `translate="no"` on anything that must not be translated). App: Account → Language; the UI kit (`ui.tsx`)
+  translates its text, product names and descriptions too.
+
 ## Local testing approach
 
 - A throwaway MySQL (Homebrew `mysqld`, port 3399) loaded with `humanrights.sql`; Razorpay keys in that copy are

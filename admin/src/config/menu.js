@@ -43,6 +43,7 @@ export const MENU = [
     ],
   },
   { label: 'Ticket', to: '/tickets', icon: 'ticket' },
+  { label: 'Referral Program', to: '/referrals', icon: 'link' },
   {
     label: 'Commision',
     icon: 'percent',

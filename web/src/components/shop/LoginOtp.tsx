@@ -5,13 +5,17 @@ import { useState, type FormEvent } from 'react';
 import { TextField } from '@/components/forms/FormField';
 import { useStore } from '@/components/providers/StoreProvider';
 import { Button } from '@/components/ui/Button';
+import { referralStore } from '@/lib/referral-client';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { ApiEnvelope } from '@/types/api';
 
 type VerifyResponse = { token: string; user: { id: number; name: string | null; email: string | null; phone: string | null } };
 
-/** /user/login — mobile OTP login (new numbers get an account automatically, like the old site). */
-export function LoginOtp() {
+/**
+ * /user/login — mobile OTP login (new numbers get an account automatically, like the old site).
+ * onSuccess: used by the 1-minute login gate, which keeps the visitor on the same page.
+ */
+export function LoginOtp({ onSuccess }: { onSuccess?: () => void } = {}) {
   const router = useRouter();
   const params = useSearchParams();
   const { login } = useStore();
@@ -47,9 +51,12 @@ export function LoginOtp() {
     if (!/^[0-9]{6}$/.test(otp)) return setError('Enter the 6 digit OTP.');
     setBusy(true);
     try {
-      const res = await apiFetch<ApiEnvelope<VerifyResponse>>('/api/web/auth/verify-otp', { method: 'POST', body: { mobile, otp } });
+      // ref_code: partner link the visitor came from (/r/{code}); the API links only new customers
+      const res = await apiFetch<ApiEnvelope<VerifyResponse>>('/api/web/auth/verify-otp', { method: 'POST', body: { mobile, otp, ref_code: referralStore.get() } });
+      referralStore.clear();
       login(res.data.token, res.data.user);
-      router.replace(redirectTo);
+      if (onSuccess) onSuccess();
+      else router.replace(redirectTo);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Login failed. Please try again.');
     } finally {

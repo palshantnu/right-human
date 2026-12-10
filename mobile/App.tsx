@@ -1,6 +1,8 @@
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LoginGate } from './src/components/LoginGate';
 import { PushListener } from './src/components/PushListener';
+import { I18nProvider } from './src/lib/i18n';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { StoreProvider } from './src/store/StoreProvider';
 import { colors } from './src/theme';
@@ -8,11 +10,14 @@ import { colors } from './src/theme';
 export default function App() {
   return (
     <SafeAreaProvider>
+      <I18nProvider>
       <StoreProvider>
         <StatusBar barStyle="dark-content" />
         <RootNavigator />
         <PushListener />
+        <LoginGate />
       </StoreProvider>
+      </I18nProvider>
     </SafeAreaProvider>
   );
 }

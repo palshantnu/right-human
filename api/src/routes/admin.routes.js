@@ -9,6 +9,7 @@ import * as panel from '../controllers/admin/panel.controller.js';
 import * as m from '../controllers/admin/modules.controller.js';
 import { adminMultipart, fileOf, saveUpload } from '../services/admin/files.js';
 import { recordAdminActivity, feed } from '../services/admin/activity.service.js';
+import * as referral from '../services/referral.service.js';
 import { dashboard as dashboardV2 } from '../services/admin/dashboard.service.js';
 import { config } from '../config/env.js';
 import { ValidationError } from '../utils/AppError.js';
@@ -31,6 +32,20 @@ const who = (req) => ({ adminType: req.adminType, userId: req.user.id, permissio
 router.get('/dashboard', async (req, res) => success(res, await dashboardV2(who(req), req.query)));
 // Bell: admin activity + new orders / tickets / customers / reviews
 router.get('/activities', async (req, res) => success(res, await feed(who(req), { limit: req.query.limit })));
+// Referral program (staff see their own invites / partners; approve, % and payouts: admin & manager)
+router.get('/referrals/invites', async (req, res) => success(res, await referral.listInvites(who(req))));
+router.post('/referrals/invites', async (req, res) => success(res, await referral.createInvite(who(req), req.body), 'Invite link created'));
+router.patch('/referrals/invites/:id/status', async (req, res) => success(res, null, (await referral.setInviteStatus(who(req), req.params.id, req.body?.status)).message));
+router.get('/referrals/partners', async (req, res) => success(res, await referral.listPartners(who(req), req.query)));
+router.get('/referrals/partners/:id', async (req, res) => success(res, await referral.partnerDetail(who(req), req.params.id)));
+router.post('/referrals/partners/:id/approve', async (req, res) => {
+  const out = await referral.approve(who(req), req.params.id, req.body);
+  return success(res, { ref_url: out.ref_url }, out.message);
+});
+router.patch('/referrals/partners/:id/status', async (req, res) => success(res, null, (await referral.setPartnerStatus(who(req), req.params.id, req.body?.status, req.body)).message));
+router.patch('/referrals/partners/:id/percent', async (req, res) => success(res, null, (await referral.setPercent(who(req), req.params.id, req.body)).message));
+router.post('/referrals/commissions/pay', async (req, res) => success(res, null, (await referral.markPaid(who(req), req.body)).message));
+
 // Images inside rich text (product description, blog): saved in the old public/ folder, returns an absolute URL
 router.post('/editor-image', can('product', 'websitecontent'), async (req, res) => {
   const file = fileOf(req, 'file');

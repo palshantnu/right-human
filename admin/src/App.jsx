@@ -12,6 +12,7 @@ const InvoicePrint = lazy(() => import('./pages/orders/InvoicePrint'));
 const Tickets = lazy(() => import('./pages/Tickets'));
 const CancelOrders = lazy(() => import('./pages/CancelOrders'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const Referrals = lazy(() => import('./pages/modules/ReferralPages'));
 
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
 const settings = () => import('./pages/modules/SettingsPages');
@@ -131,6 +132,7 @@ export default function App() {
               <Route path="orders/:id" element={<OrderDetail />} />
             </Route>
             <Route path="tickets" element={<Tickets />} />
+            <Route path="referrals" element={<Referrals />} />
 
             {/* Commission */}
             <Route path="commission/excel" element={<ExcelCommission />} />

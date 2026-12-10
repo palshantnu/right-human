@@ -77,9 +77,18 @@ Old admin bugs fixed:
 - New passwords are no longer stored in plain text.
 - Order, product and customer lists load page by page instead of all at once.
 
+### Added later (Dec 2026, client requests)
+
+| Feature | Where |
+|---|---|
+| Blog, Ratings & Reviews, photos in product description, new dashboard with staff sales, notification bell | Admin + website |
+| Partner referral program: staff invite link → form → admin approves with % → partner link works on app and web → commission on referred customers' delivered orders → admin marks paid | Admin **Referral Program**, website `/partner/join/…`, `/r/…`, dashboard **Refer & Earn**, app Account → **Refer & Earn** (partners only) |
+| Login required after 1 minute (window cannot be closed) | Website and app |
+| 10 languages: English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Urdu, Malayalam | Website header globe, app Account → Language |
+
 ### Not built, on purpose (owner decision)
 
-MLM / referral / wallet / withdrawals, lottery, vendors, location (country/state/city), coupons, welcome and shopping
+Old MLM / wallet / withdrawals, lottery, vendors, location (country/state/city), coupons, welcome and shopping
 bonus, website banners, category slider, subscription plans, delivery pincodes. These were hidden in the old panel.
 
 ---
@@ -93,6 +102,11 @@ bonus, website banners, category slider, subscription plans, delivery pincodes. 
    push notifications.
 3. Make `/var/www/legacy/public` writable by the API, so admin image uploads work.
 4. Test OTP login on the staging website after step 1.
+5. Create a **Google Cloud Translation API key** (restricted to that API, billing on) and put it in
+   `GOOGLE_TRANSLATE_API_KEY`. Without it only menu/button words change language; product text stays English.
+   Each text is translated once and cached, and `TRANSLATE_DAILY_CHAR_LIMIT` caps the daily spend.
+6. Publish a new app build (2.x) so the app gets referral links, Refer & Earn, languages and the 1-minute login.
+   The old live app keeps working unchanged.
 
 ### Next development steps
 
@@ -103,6 +117,9 @@ bonus, website banners, category slider, subscription plans, delivery pincodes. 
    - real Razorpay payment (tested only against a fake gateway)
    - real SMS and push notifications (no keys locally)
    - the mobile app on a phone, pointed at the new API
+   - referral link opening the installed app (App Links need the live `assetlinks.json` on righthuman.in)
+   - a referral from a fresh Play Store install: the code is passed in the Play Store link but the app does not
+     read the install referrer yet, so such users must open the `/r/…` link again after installing (or log in on web)
 4. **Go-live plan**:
    - final copy of the database and the `public/` uploads to the new server
    - point `righthuman.in` to the new server (the app keeps calling `righthuman.in/api`)

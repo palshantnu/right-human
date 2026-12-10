@@ -6,7 +6,9 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { PageTranslator } from '@/components/providers/PageTranslator';
 import { StoreProvider } from '@/components/providers/StoreProvider';
+import { LoginGate } from '@/components/shop/LoginGate';
 import { siteConfig } from '@/config/site';
 import { announcements } from '@/data/home';
 import { brand, normalizeWhatsApp, whatsappLink } from '@/data/site';
@@ -74,6 +76,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <Footer />
           <BottomNav />
           <FloatingWhatsApp href={whatsappLink(undefined, whatsappNumber)} number={normalizeWhatsApp(whatsappNumber)} siteUrl={siteConfig.url} />
+          <LoginGate />
+          <PageTranslator />
         </StoreProvider>
       </body>
     </html>

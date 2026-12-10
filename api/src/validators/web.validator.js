@@ -5,7 +5,14 @@ const mobile = z.preprocess((v) => (typeof v === 'string' ? v.trim() : v), z.str
 const id = z.coerce.number({ error: 'Invalid id.' }).int().positive();
 
 export const sendOtpSchema = { body: z.object({ mobile }) };
-export const verifyOtpSchema = { body: z.object({ mobile, otp: z.string().regex(/^[0-9]{6}$/, { error: 'Enter the 6 digit OTP.' }) }) };
+export const verifyOtpSchema = {
+  body: z.object({
+    mobile,
+    otp: z.string().regex(/^[0-9]{6}$/, { error: 'Enter the 6 digit OTP.' }),
+    // referral code the customer arrived with (/r/{code}); optional
+    ref_code: z.string().max(32).optional().nullable(),
+  }),
+};
 
 export const variantBody = { body: z.object({ variant_id: id, staff_id: optionalString('staff_id', { max: 11 }) }) };
 export const variantParam = { params: z.object({ variantId: id }) };

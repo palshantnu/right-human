@@ -1,4 +1,5 @@
 /** AppController: login / OTP / profile endpoints */
+import { attribute } from '../../services/referral.service.js';
 import { config } from '../../config/env.js';
 import { input } from '../../middlewares/legacyInput.js';
 import { cartData, cartTotal, mobileUserData, userData, wishlistData } from '../../services/legacy/cart.service.js';
@@ -99,6 +100,9 @@ export async function verifyOtpPost(req, res) {
     } else {
       await update('users', { device_token: deviceToken, updated_at: now() }, '`id` = ?', [user.id]);
     }
+
+    // New app only: optional ref_code from a partner link. The response stays exactly as before.
+    if (input(req, 'ref_code')) await attribute(user.id, input(req, 'ref_code'), 'app');
 
     const model = await first('select * from `users` where `users`.`id` = ? and `users`.`deleted_at` is null', [user.id]);
     if (!model) return res.status(500).json({ status: false, message: 'User could not be authenticated.' });

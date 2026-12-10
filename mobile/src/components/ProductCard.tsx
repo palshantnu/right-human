@@ -1,3 +1,4 @@
+import { useT } from '../lib/i18n';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router } from '../navigation/router';
 import { memo, useState } from 'react';
@@ -15,6 +16,7 @@ export const openProduct = (p: Pick<Product, 'variant_id'>) => router.push(`/pro
 /** Product tile: image well, % OFF badge, wishlist heart, name, price + MRP, ADD button */
 export const ProductCard = memo(function ProductCard({ product, width }: { product: Product; width?: number }) {
   const { addToCart, toggleWishlist, inWishlist } = useStore();
+  const t = useT();
   const [adding, setAdding] = useState(false);
   const saved = inWishlist(product.variant_id);
 
@@ -43,7 +45,7 @@ export const ProductCard = memo(function ProductCard({ product, width }: { produ
         </Pressable>
       </View>
       <View style={styles.body}>
-        <Text style={styles.name} numberOfLines={2}>{product.name}</Text>
+        <Text style={styles.name} numberOfLines={2}>{t(product.name)}</Text>
         <View style={styles.priceRow}>
           <Text style={styles.price}>{formatINR(product.price)}</Text>
           {product.mrp > product.price ? <Text style={styles.mrp}>{formatINR(product.mrp)}</Text> : null}

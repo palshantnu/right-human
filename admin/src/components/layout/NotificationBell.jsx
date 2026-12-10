@@ -8,6 +8,8 @@ const KIND = {
   'new-ticket': ['🎫', 'bg-rose-100'],
   'new-customer': ['👤', 'bg-sky-100'],
   'new-review': ['⭐', 'bg-amber-100'],
+  'new-partner': ['🤝', 'bg-emerald-100'],
+  referral: ['🔗', 'bg-emerald-50'],
   order: ['📦', 'bg-orange-50'],
   product: ['🏷️', 'bg-emerald-50'],
   blog: ['📝', 'bg-fuchsia-50'],

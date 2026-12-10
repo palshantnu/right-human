@@ -1,4 +1,5 @@
 /** Product page: gallery, price, options, offers, details, video, similar products, sticky CTA bar. */
+import { useI18n } from '../lib/i18n';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router, useParams } from '../navigation/router';
 import { ScreenOptions } from '../navigation/ScreenOptions';
@@ -29,6 +30,7 @@ export default function ProductScreen() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const wa = useWhatsApp();
+  const { lang, th } = useI18n();
   const q = useAsync(() => api.getProduct(variantId, userId ?? 0), [variantId, userId]);
   const [slide, setSlide] = useState(0);
   const [tab, setTab] = useState<'description' | 'specs'>('description');
@@ -164,7 +166,7 @@ export default function ProductScreen() {
               {p.description ? <Chip label="Description" active={tab === 'description'} onPress={() => setTab('description')} /> : null}
               {p.specifications ? <Chip label="Specifications" active={tab === 'specs' || !p.description} onPress={() => setTab('specs')} /> : null}
             </View>
-            <HtmlView key={tab} html={(tab === 'description' && p.description) || p.specifications || p.description || ''} />
+            <HtmlView key={`${tab}-${lang}`} html={th((tab === 'description' && p.description) || p.specifications || p.description || '')} />
           </View>
         ) : null}
 

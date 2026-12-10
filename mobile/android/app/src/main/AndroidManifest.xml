@@ -49,6 +49,8 @@
             <data android:host="righthuman.in" />
             <data android:host="www.righthuman.in" />
             <data android:pathPrefix="/product/show/" />
+            <!-- Partner referral links: https://righthuman.in/r/{code} -->
+            <data android:pathPrefix="/r/" />
         </intent-filter>
       </activity>
     </application>

@@ -5,16 +5,20 @@ import {
   ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
 } from 'react-native';
+import { useT, useTx } from '../lib/i18n';
 import { colors, radius, shadow, space, type } from '../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
-export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h1, style]} accessibilityRole="header">{children}</Text>;
-export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h2, style]} accessibilityRole="header">{children}</Text>;
-export const H3 = ({ children, style, lines }: { children: ReactNode; style?: StyleProp<TextStyle>; lines?: number }) => <Text style={[type.h3, style]} numberOfLines={lines}>{children}</Text>;
-export const P = ({ children, style, lines }: { children: ReactNode; style?: StyleProp<TextStyle>; lines?: number }) => <Text style={[type.body, style]} numberOfLines={lines}>{children}</Text>;
-export const Small = ({ children, style, lines }: { children: ReactNode; style?: StyleProp<TextStyle>; lines?: number }) => <Text style={[type.small, style]} numberOfLines={lines}>{children}</Text>;
-export const Caption = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.caption, style]}>{children}</Text>;
+// Text components translate plain string children into the chosen language (lib/i18n).
+export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h1, style]} accessibilityRole="header">{useTx()(children)}</Text>;
+export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h2, style]} accessibilityRole="header">{useTx()(children)}</Text>;
+export const H3 = ({ children, style, lines }: { children: ReactNode; style?: StyleProp<TextStyle>; lines?: number }) => <Text style={[type.h3, style]} numberOfLines={lines}>{useTx()(children)}</Text>;
+export const P = ({ children, style, lines }: { children: ReactNode; style?: StyleProp<TextStyle>; lines?: number }) => <Text style={[type.body, style]} numberOfLines={lines}>{useTx()(children)}</Text>;
+export const Small = ({ children, style, lines }: { children: ReactNode; style?: StyleProp<TextStyle>; lines?: number }) => <Text style={[type.small, style]} numberOfLines={lines}>{useTx()(children)}</Text>;
+export const Caption = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.caption, style]}>{useTx()(children)}</Text>;
+/** Plain <Text> that translates a string child. */
+export const T = ({ children, ...props }: ComponentProps<typeof Text>) => <Text {...props}>{useTx()(children)}</Text>;
 
 type ButtonVariant = 'primary' | 'accent' | 'outline' | 'ghost' | 'whatsapp' | 'light';
 const buttonColors: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
@@ -39,6 +43,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   full?: boolean;
 }) {
+  const t = useT();
   const c = buttonColors[variant];
   const h = size === 'sm' ? 36 : size === 'lg' ? 52 : 44;
   return (
@@ -57,7 +62,7 @@ export function Button({
       {loading ? <ActivityIndicator color={c.fg} /> : (
         <>
           {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={c.fg} /> : null}
-          <Text style={[styles.btnText, { color: c.fg, fontSize: size === 'sm' ? 13 : 15 }]}>{title}</Text>
+          <Text style={[styles.btnText, { color: c.fg, fontSize: size === 'sm' ? 13 : 15 }]}>{t(title)}</Text>
         </>
       )}
     </Pressable>
@@ -97,7 +102,7 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
       style={[styles.chip, active && { backgroundColor: colors.primary, borderColor: colors.primary }]}
     >
       {icon ? <Ionicons name={icon} size={15} color={active ? colors.white : colors.primary} /> : null}
-      <Text style={[styles.chipText, active && { color: colors.white }]}>{label}</Text>
+      <Text style={[styles.chipText, active && { color: colors.white }]}>{useT()(label)}</Text>
     </Pressable>
   );
 }
@@ -106,12 +111,13 @@ export function Badge({ label, tone = 'accent' }: { label: string; tone?: 'accen
   const bg = { accent: colors.accent, primary: colors.primary, danger: colors.danger, muted: colors.muted }[tone];
   return (
     <View style={[styles.tag, { backgroundColor: bg }]}>
-      <Text style={styles.tagText}>{label}</Text>
+      <Text style={styles.tagText}>{useT()(label)}</Text>
     </View>
   );
 }
 
 export function SectionHeader({ title, subtitle, action, onAction }: { title: string; subtitle?: string; action?: string; onAction?: () => void }) {
+  const t = useT();
   return (
     <View style={styles.sectionHeader}>
       <View style={{ flex: 1 }}>
@@ -120,7 +126,7 @@ export function SectionHeader({ title, subtitle, action, onAction }: { title: st
       </View>
       {action && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="link" hitSlop={8} style={styles.sectionAction}>
-          <Text style={styles.sectionActionText}>{action}</Text>
+          <Text style={styles.sectionActionText}>{t(action)}</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.primary} />
         </Pressable>
       ) : null}
@@ -129,16 +135,17 @@ export function SectionHeader({ title, subtitle, action, onAction }: { title: st
 }
 
 export function Field({ label, error, style, ...props }: TextInputProps & { label: string; error?: string | null }) {
+  const t = useT();
   return (
     <View style={[{ marginBottom: space.md }, style as StyleProp<ViewStyle>]}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>{t(label)}</Text>
       <TextInput
         placeholderTextColor={colors.muted}
         accessibilityLabel={label}
         style={[styles.input, error ? { borderColor: colors.danger } : null, props.multiline ? { height: 100, textAlignVertical: 'top', paddingTop: 10 } : null]}
         {...props}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={styles.error}>{t(error)}</Text> : null}
     </View>
   );
 }

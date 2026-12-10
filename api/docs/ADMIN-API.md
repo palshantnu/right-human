@@ -101,3 +101,23 @@ website, the app and old image URLs keep working. Requests with files are `multi
 | Blog (public) | `GET /api/blogs`, `GET /api/blogs/:slug` (published only) | public (website `/blog`) |
 | Reviews (admin) | `/admin/r/reviews?status=0\|1\|2` CRUD; `PATCH .../:id/status` 0 waiting, 1 shown, 2 hidden. Added by admin = shown at once | `product` |
 | Reviews (public) | `GET /api/web/products/:productId/reviews` → average, count, breakdown, items; `POST` same path (logged-in customer, waits for approval, one per customer per product) | public / customer |
+
+## Dec 2026 — partner referral program and languages
+
+**New tables** (additive): `referral_invites`, `referral_partners`, `referral_users`, `referral_commissions`
+(`002_referral_program.sql`) and `translations` (`003_translations.sql`).
+
+| Feature | Endpoints | Who |
+| --- | --- | --- |
+| Invite links | `GET /admin/referrals/invites`, `POST /admin/referrals/invites { label }` → `{ id, code, url }` (`/partner/join/{code}`), `PATCH /admin/referrals/invites/:id/status { status: 0\|1 }` | any admin; staff see their own |
+| Partner requests / partners | `GET /admin/referrals/partners?status=0\|1\|2\|3` (0 waiting, 1 approved, 2 rejected, 3 paused) with totals; `GET /admin/referrals/partners/:id` → partner, customers, commissions | any admin; staff see their own |
+| Approve | `POST /admin/referrals/partners/:id/approve { commission_percent 0.1–50, note? }` → creates/links the customer account by phone and the ref link `https://righthuman.in/r/{code}` | super admin / manager (type 1, 5) |
+| Status / % | `PATCH /admin/referrals/partners/:id/status { status: 1\|2\|3 }`, `PATCH /admin/referrals/partners/:id/percent { commission_percent }` (new orders only) | type 1, 5 |
+| Mark paid | `POST /admin/referrals/commissions/pay { ids: [], note? }` — only *earned* rows (order Delivered/Completed) | type 1, 5 |
+| Public | `GET/POST /api/web/referral/invite/:code` (form, 10 per 15 min per IP), `GET /api/web/referral/code/:code` → `{ valid, partner_name }` | public |
+| Partner's own view | `GET /api/web/account/referral` (JWT) and `GET /api/app/referral/:userId` (app) → `null` for normal customers | partner |
+| Linking a customer | optional `ref_code` in `POST /api/web/auth/verify-otp` and in legacy `POST /api/verifyotppost` (response unchanged). Links only customers with no partner and no orders yet | — |
+| Languages | `GET /api/web/languages`; `POST /api/web/translate { lang, texts: [], format?: 'html' }` → `{ english: translated }` (≤ 150 texts / 60k chars, 120 per min per IP). Built-in words → `translations` cache → Google (`GOOGLE_TRANSLATE_API_KEY`); English when no key | public (website + app) |
+
+Commission rows are created/updated from the orders of referred customers every time partner data is read
+(`syncCommissions`): order status 3/5 → earned, 4 → cancelled, else pending; paid rows never change.

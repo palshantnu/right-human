@@ -83,8 +83,9 @@ export async function sendLoginOtp(phone: string) {
   return res;
 }
 
-export async function verifyLoginOtp(mobilenumber: string, otp: string, device_token: string): Promise<SessionUser> {
-  const res = await post<Raw>('verifyotppost', { mobilenumber, otp, device_token });
+/** ref_code (optional, new): a partner's referral code; the body is unchanged when there is none. */
+export async function verifyLoginOtp(mobilenumber: string, otp: string, device_token: string, ref_code?: string | null): Promise<SessionUser> {
+  const res = await post<Raw>('verifyotppost', ref_code ? { mobilenumber, otp, device_token, ref_code } : { mobilenumber, otp, device_token });
   if (res?.message !== 'Login successful.' || !res.user) throw new ApiError(res?.message ?? 'Invalid OTP');
   return normalizeUser(res.user);
 }
@@ -441,4 +442,30 @@ export async function getCustomerCare(): Promise<string | null> {
   const r = await get<Raw>('customer_care_number');
   const d = r?.data as Raw | undefined;
   return d ? String(d.number ?? d.phone ?? d.customer_care_number ?? '') || null : null;
+}
+
+/* ── referral program (new endpoints, see api/src/services/referral.service.js) ─────────────── */
+
+export type ReferralCommission = { id: number; order_number: string; order_amount: number; percent: number; amount: number; status_label: 'pending' | 'earned' | 'paid' | 'cancelled'; created_at: string };
+export type ReferralData = {
+  name: string;
+  active: boolean;
+  commission_percent: number;
+  ref_code: string;
+  ref_url: string;
+  totals: { customers: number; purchases: number; earned: number; paid: number; pending: number };
+  customers: { name: string; phone: string; joined_at: string; orders: number; spent: number }[];
+  commissions: ReferralCommission[];
+};
+
+/** Partner's referral details; null for normal customers (they never see Refer & Earn). */
+export async function getMyReferral(userId: number | string): Promise<ReferralData | null> {
+  const res = await get<Raw>(`app/referral/${enc(uid(userId))}`);
+  return (res?.data ?? null) as ReferralData | null;
+}
+
+/** Who shared a /r/{code} link: { valid, partner_name } */
+export async function getRefInfo(code: string): Promise<{ valid: boolean; partner_name?: string }> {
+  const res = await get<Raw>(`web/referral/code/${enc(code)}`);
+  return (res?.data ?? { valid: false }) as { valid: boolean; partner_name?: string };
 }

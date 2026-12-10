@@ -16,6 +16,7 @@ import { productHref } from '@/lib/catalog';
 import { loginUrl, webApi } from '@/lib/client-api';
 import { formatINR } from '@/lib/format';
 import { AddressForm, type Address } from './AddressForm';
+import { ReferEarn, type ReferralData } from './ReferEarn';
 
 type DashboardData = {
   user: { id: number; name: string | null; email: string | null; phone: string | null; wallet_amt: number; referalmlmuniqueid: string | null; activate: number };
@@ -31,7 +32,7 @@ const TABS: { id: string; label: string; icon: IconKey }[] = [
   { id: 'overview', label: 'Overview', icon: 'home' },
   { id: 'orders', label: 'My orders', icon: 'package' },
   { id: 'addresses', label: 'Addresses', icon: 'map-pin' },
-  { id: 'wallet', label: 'Wallet & referrals', icon: 'rupee' },
+  { id: 'refer', label: 'Refer & Earn', icon: 'rupee' },
   { id: 'coupons', label: 'My coupons', icon: 'sparkles' },
   { id: 'profile', label: 'Profile', icon: 'user' },
 ];
@@ -43,8 +44,13 @@ export function Dashboard() {
   const tab = TABS.some((t) => t.id === params.get('tab')) ? (params.get('tab') as string) : 'overview';
   const { ready, loggedIn, logout } = useStore();
   const [data, setData] = useState<DashboardData | null>(null);
+  // "Refer & Earn" is shown only to approved partners (the API returns null for everyone else)
+  const [referral, setReferral] = useState<ReferralData | null>(null);
 
-  const reload = useCallback(() => webApi<DashboardData>('/account').then(setData).catch(() => undefined), []);
+  const reload = useCallback(() => {
+    webApi<ReferralData | null>('/account/referral').then(setReferral).catch(() => setReferral(null));
+    return webApi<DashboardData>('/account').then(setData).catch(() => undefined);
+  }, []);
   useEffect(() => {
     if (!ready) return;
     if (!loggedIn) router.replace(loginUrl('/user/dashboard'));
@@ -62,14 +68,13 @@ export function Dashboard() {
         </div>
         <nav aria-label="Account" className="p-2">
           <ul>
-            {TABS.map((t) => (
+            {TABS.filter((t) => t.id !== 'refer' || referral).map((t) => (
               <li key={t.id}>
                 <Link href={`/user/dashboard?tab=${t.id}`} aria-current={tab === t.id ? 'page' : undefined} className={cn('flex items-center gap-2 rounded-lg px-3 py-2.5 text-small', tab === t.id ? 'bg-primary-50 font-semibold text-primary-800' : 'text-slate-700 hover:bg-surface')}>
                   <Icon name={t.icon} size={18} /> {t.label}
                 </Link>
               </li>
             ))}
-            <li><Link href="/user/createmember" className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-small text-slate-700 hover:bg-surface"><Icon name="plus" size={18} /> Add member</Link></li>
             <li><button type="button" onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-small text-slate-700 hover:bg-surface"><Icon name="arrow-right" size={18} /> Logout</button></li>
           </ul>
         </nav>
@@ -79,7 +84,7 @@ export function Dashboard() {
         {tab === 'overview' ? <Overview data={data} /> : null}
         {tab === 'orders' ? <OrdersTab /> : null}
         {tab === 'addresses' ? <AddressesTab /> : null}
-        {tab === 'wallet' ? <WalletTab data={data} onChange={reload} /> : null}
+        {tab === 'refer' && referral ? <ReferEarn data={referral} /> : null}
         {tab === 'coupons' ? <CouponsTab data={data} onChange={reload} /> : null}
         {tab === 'profile' ? <ProfileTab data={data} onChange={reload} /> : null}
       </div>
@@ -101,14 +106,10 @@ function Overview({ data }: { data: DashboardData }) {
     <div className="space-y-6">
       <h1 className="text-h2 font-bold">My account</h1>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Stat label="Wallet balance" value={formatINR(data.user.wallet_amt)} />
         <Stat label="Total purchase" value={formatINR(data.stats.total_spent)} />
         <Stat label="Orders" value={data.stats.orders} />
-        <Stat label="Team members" value={data.stats.referrals} />
-        <Stat label="Active members" value={data.stats.active_referrals} />
-        <Stat label="Pairs" value={data.stats.pairs} />
+        <Stat label="Wishlist" value={data.stats.wishlist} />
       </div>
-      {data.user.referalmlmuniqueid ? <p className="text-small text-slate-600">Your referral ID: <strong className="text-ink">{data.user.referalmlmuniqueid}</strong></p> : null}
     </div>
   );
 }
@@ -208,72 +209,6 @@ function AddressesTab() {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function WalletTab({ data, onChange }: { data: DashboardData; onChange: () => void }) {
-  const { notify } = useStore();
-  const [form, setForm] = useState({ name: '', bankaccountnumber: '', ifsc: '', amount: '' });
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setErrors({});
-    try {
-      await webApi('/account/withdrawals', { method: 'POST', body: form });
-      notify('success', 'Wallet request send Successfully');
-      setForm({ name: '', bankaccountnumber: '', ifsc: '', amount: '' });
-      onChange();
-    } catch (err) {
-      if (err instanceof ApiError && Object.keys(err.errors).length) setErrors(err.errors);
-      else notify('error', (err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
-
-  return (
-    <section className="space-y-6">
-      <h1 className="text-h2 font-bold">Wallet & referrals</h1>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Stat label="Wallet balance" value={formatINR(data.user.wallet_amt)} />
-        <Stat label="Team members" value={data.stats.referrals} />
-        <Stat label="Pairs" value={data.stats.pairs} />
-      </div>
-      <Card>
-        <h2 className="text-h3 font-bold">Withdraw to bank</h2>
-        <form onSubmit={submit} noValidate className="mt-4 grid gap-4 sm:grid-cols-2">
-          <TextField label="Account holder name" name="name" value={form.name} onChange={set('name')} error={errors.name?.[0]} />
-          <TextField label="Account number" name="bankaccountnumber" inputMode="numeric" value={form.bankaccountnumber} onChange={set('bankaccountnumber')} error={errors.bankaccountnumber?.[0]} />
-          <TextField label="IFSC" name="ifsc" value={form.ifsc} onChange={set('ifsc')} error={errors.ifsc?.[0]} />
-          <TextField label="Amount (₹)" name="amount" inputMode="numeric" value={form.amount} onChange={set('amount')} error={errors.amount?.[0]} />
-          <div className="sm:col-span-2"><Button type="submit" variant="primary" disabled={busy}>{busy ? 'Sending…' : 'Request withdrawal'}</Button></div>
-        </form>
-      </Card>
-      {data.withdrawals.length ? (
-        <Card>
-          <h2 className="text-h3 font-bold">Withdrawal requests</h2>
-          <ul className="mt-3 divide-y divide-slate-200 text-small">
-            {data.withdrawals.map((w) => (
-              <li key={w.id} className="flex justify-between py-2"><span>{w.datetime?.slice(0, 10)} · A/c …{String(w.bankaccountnumber).slice(-4)}</span><span className="font-semibold">{formatINR(Number(w.amount))} · {Number(w.status) === 1 ? 'Paid' : 'Pending'}</span></li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-      <Card>
-        <div className="flex items-center justify-between"><h2 className="text-h3 font-bold">My team</h2><Button href="/user/createmember" size="sm" variant="outline">+ Add member</Button></div>
-        {data.referrals.length ? (
-          <ul className="mt-3 divide-y divide-slate-200 text-small">
-            {data.referrals.map((r) => (
-              <li key={r.id} className="flex justify-between py-2"><span>{r.name || 'Member'} · {r.referalmlmuniqueid ?? ''}</span><span className={Number(r.activate) === 1 ? 'font-semibold text-primary-700' : 'text-slate-500'}>{Number(r.activate) === 1 ? 'Active' : 'Inactive'}</span></li>
-            ))}
-          </ul>
-        ) : <p className="mt-3 text-small text-slate-600">No team members yet.</p>}
-      </Card>
     </section>
   );
 }

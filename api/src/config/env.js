@@ -114,6 +114,13 @@ export const config = Object.freeze({
       : '',
   },
 
+  /** Website / app languages: product and page text is machine-translated (Google Cloud Translation v2) and cached in the DB. */
+  translate: {
+    googleApiKey: str('GOOGLE_TRANSLATE_API_KEY', ''),
+    // Cost guard: characters sent to Google per day across all visitors (cached text is free)
+    dailyCharLimit: int('TRANSLATE_DAILY_CHAR_LIMIT', 2000000),
+  },
+
   storage: {
     path: path.resolve(apiRoot, str('STORAGE_PATH', './storage')),
     publicPrefix: '/storage',

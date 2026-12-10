@@ -24,6 +24,7 @@ const SECTIONS = {
   settings: ['settings', 'Settings', () => '/'],
   pos: ['order', 'POS bill', () => '/pos/list'],
   stock: ['product', 'Stock', () => '/pos/stock'],
+  referrals: ['referral', 'Referral', () => '/referrals'],
   'editor-image': null, // uploads for the text editor are not worth a notification
 };
 const RESOURCE_SECTIONS = {
@@ -142,6 +143,14 @@ export async function feed({ adminType, userId, permissions }, { limit = 30 } = 
       ),
     );
   }
+  jobs.push(
+    select(
+      `select id, name, city, created_at from referral_partners where status = 0 ${isStaff ? 'and staff_id = ?' : ''} order by id desc limit ?`,
+      isStaff ? [userId, n] : [n],
+    )
+      .then((rows) => rows.map((r) => ({ key: `p${r.id}`, kind: 'new-partner', title: `New partner request${r.city ? ` from ${r.city}` : ''} — approve it`, by: r.name, link: '/referrals', at: r.created_at })))
+      .catch(() => []),
+  );
   if (can('product')) {
     jobs.push(
       select(

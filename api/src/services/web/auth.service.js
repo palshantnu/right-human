@@ -1,4 +1,5 @@
 /** Website OTP login (UserLoginController loginpost / verifypost) → JWT. OTP is never returned. */
+import { attribute } from '../referral.service.js';
 import { AppError } from '../../utils/AppError.js';
 import { exists, first, insert, update } from '../../utils/legacy/db.js';
 import { now, rand } from '../../utils/legacy/php.js';
@@ -20,7 +21,7 @@ export async function sendOtp(mobile) {
   return { sent: true };
 }
 
-export async function verifyOtp(mobile, otp) {
+export async function verifyOtp(mobile, otp, refCode = null) {
   const record = await first(
     'select * from `otp` where `mobile` = ? and `otp` = ? and `status` = 1 and `updated_at` >= ?',
     [mobile, otp, now(-OTP_TTL_MINUTES)],
@@ -36,6 +37,8 @@ export async function verifyOtp(mobile, otp) {
   } else if (Number(user.status) !== 1 || user.deleted_at) {
     throw new AppError('Your account has been deactivated.', 403);
   }
+  // came from a partner's referral link → link this new customer to the partner (never blocks login)
+  if (refCode) await attribute(user.id, refCode, 'web');
   const { token, expiresIn } = signAccessToken(user);
   return { token, token_type: 'Bearer', expires_in: expiresIn, user: { id: user.id, name: user.name, email: user.email, phone: user.phone } };
 }

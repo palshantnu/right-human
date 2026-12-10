@@ -1,3 +1,4 @@
+import { useT } from '../lib/i18n';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router } from '../navigation/router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,13 +9,14 @@ import { IconButton } from './ui';
 
 /** Tab screens' header: logo, wishlist + cart, and a search field that opens the search screen */
 export function TopBar({ title, search = true }: { title?: string; search?: boolean }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { cart, wishlist } = useStore();
   return (
     <View style={[styles.wrap, { paddingTop: insets.top + 6 }]}>
       <View style={styles.row}>
         {title ? (
-          <Text style={styles.title} accessibilityRole="header">{title}</Text>
+          <Text style={styles.title} accessibilityRole="header">{t(title)}</Text>
         ) : (
           <View style={styles.brand}>
             <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
