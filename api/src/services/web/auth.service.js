@@ -4,6 +4,8 @@ import { AppError } from '../../utils/AppError.js';
 import { exists, first, insert, update } from '../../utils/legacy/db.js';
 import { now, rand } from '../../utils/legacy/php.js';
 import { signAccessToken } from '../token.service.js';
+import { logger } from '../../utils/logger.js';
+import { config } from '../../config/env.js';
 import { sendOtpSms } from '../legacy/sms.service.js';
 
 const OTP_TTL_MINUTES = 10;
@@ -16,8 +18,12 @@ export async function sendOtp(mobile) {
   } else {
     await insert('otp', { mobile, otp, status: 1, updated_at: ts, created_at: ts });
   }
-  const sms = await sendOtpSms(mobile, otp).catch(() => null);
-  if (!sms?.return) throw new AppError('Failed to send OTP. Please try again.', 502);
+  const sms = await sendOtpSms(mobile, otp).catch((err) => ({ error: err.message }));
+  if (!sms?.return) {
+    // fast2sms says why (wrong/missing key, no balance, DLT template...); the key itself is never logged
+    logger.warn('send-otp: SMS not sent', { reason: sms?.message ?? sms?.error ?? 'no response', keySet: Boolean(config.legacy.fast2sms.apiKey) });
+    throw new AppError('Failed to send OTP. Please try again.', 502);
+  }
   return { sent: true };
 }
 
