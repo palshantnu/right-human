@@ -17,10 +17,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T = Raw>(path: string, init?: RequestInit): Promise<T> {
+async function request<T = Raw>(path: string, init?: RequestInit, base = config.apiUrl): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${config.apiUrl}/${path}`, init);
+    res = await fetch(`${base}/${path}`, init);
   } catch {
     throw new ApiError('No internet connection. Please try again.');
   }
@@ -38,6 +38,11 @@ async function request<T = Raw>(path: string, init?: RequestInit): Promise<T> {
   }
   return (json ?? (text as unknown)) as T;
 }
+
+/** Endpoints only the new API has (referral program): config.newApiUrl until go-live, then the same server. */
+const getNew = <T = Raw>(path: string) => request<T>(path, { headers: { Accept: 'application/json' } }, config.newApiUrl);
+const postNew = <T = Raw>(path: string, body: unknown) =>
+  request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json;charset=utf-8', Accept: 'application/json' }, body: JSON.stringify(body) }, config.newApiUrl);
 
 /** getData() in the old app */
 const get = <T = Raw>(path: string) => request<T>(path, { headers: { Accept: 'application/json' } });
@@ -465,29 +470,29 @@ export type ReferralData = {
 
 /** Partner's referral details; null for normal customers (they never see Refer & Earn). */
 export async function getMyReferral(userId: number | string): Promise<ReferralData | null> {
-  const res = await get<Raw>(`app/referral/${enc(uid(userId))}`);
+  const res = await getNew<Raw>(`app/referral/${enc(uid(userId))}`);
   return (res?.data ?? null) as ReferralData | null;
 }
 
 /** A partner link / install referrer / typed code: counts the visit on the server. Throws when the code is not valid. */
 export async function recordRefVisit(code: string, visitor_id: string, source: 'app' | 'install' | 'manual'): Promise<{ partner_name: string; attribution_days: number }> {
-  const res = await post<Raw>('web/referral/visit', { code, visitor_id, source });
+  const res = await postNew<Raw>('web/referral/visit', { code, visitor_id, source });
   return res.data as { partner_name: string; attribution_days: number };
 }
 
 /** Who shared a /r/{code} link: { valid, partner_name } */
 export async function getRefInfo(code: string): Promise<{ valid: boolean; partner_name?: string }> {
-  const res = await get<Raw>(`web/referral/code/${enc(code)}`);
+  const res = await getNew<Raw>(`web/referral/code/${enc(code)}`);
   return (res?.data ?? { valid: false }) as { valid: boolean; partner_name?: string };
 }
 
 /** Partner invite form (/partner/join/{code}): who invited, the invited customer's name and phone hint. */
 export type PartnerInvite = { valid: boolean; staff_name?: string; name?: string | null; phone_hint?: string | null; message?: string };
 export async function getPartnerInvite(code: string): Promise<PartnerInvite> {
-  const res = await get<Raw>(`web/referral/invite/${enc(code)}`);
+  const res = await getNew<Raw>(`web/referral/invite/${enc(code)}`);
   return (res?.data ?? { valid: false }) as PartnerInvite;
 }
 export async function applyPartner(code: string, body: { name: string; phone: string; email: string; city: string; state: string; occupation: string; message: string }): Promise<string> {
-  const res = await post<Raw>(`web/referral/invite/${enc(code)}`, body);
+  const res = await postNew<Raw>(`web/referral/invite/${enc(code)}`, body);
   return String(res?.message ?? 'Request sent');
 }

@@ -29,7 +29,7 @@ type Ctx = { lang: LangCode; setLang: (l: LangCode) => void; t: (text: string) =
 const I18n = createContext<Ctx>({ lang: 'en', setLang: () => undefined, t: (s) => s, th: (s) => s });
 
 async function post(lang: string, texts: string[], html: boolean): Promise<Record<string, string>> {
-  const res = await fetch(`${config.apiUrl}/web/translate`, {
+  const res = await fetch(`${config.newApiUrl}/web/translate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ lang, texts, ...(html ? { format: 'html' } : {}) }),

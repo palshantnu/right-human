@@ -22,7 +22,7 @@ export default function Refer() {
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!data) return <Empty icon="people-outline" title="Refer & Earn is for Right Human partners" />;
 
-  const message = `I shop natural products at Right Human. Join with my link: ${data.ref_url}`;
+  const message = `Start your own business with Right Human. Join with my link: ${data.ref_url}`;
   const t = data.totals;
   return (
     <ScrollView style={{ backgroundColor: colors.surface }} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
@@ -33,6 +33,7 @@ export default function Refer() {
         </Small>
         {!data.active ? <Small style={{ color: colors.danger, fontWeight: '700' }}>Your link is paused. Please contact Right Human.</Small> : null}
         <View style={styles.link}><Text selectable style={styles.linkText}>{data.ref_url}</Text></View>
+        <Small style={{ color: colors.muted }}>Code: {data.ref_code} · Opens the Right Human app if installed, otherwise the website.</Small>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Button title="WhatsApp" icon="logo-whatsapp" variant="whatsapp" size="sm" style={{ flex: 1 }} onPress={() => Linking.openURL(`whatsapp://send?text=${encodeURIComponent(message)}`).catch(() => Share.share({ message }))} />
           <Button title="Share" icon="share-social-outline" variant="outline" size="sm" style={{ flex: 1 }} onPress={() => Share.share({ message })} />

@@ -12,7 +12,7 @@ export type AiError = { code: string; message: string; handoff?: boolean };
 
 export async function aiStatus(): Promise<AiStatus | null> {
   try {
-    const res = await fetch(`${config.apiUrl}/ai/status`, { headers: { Accept: 'application/json' } });
+    const res = await fetch(`${config.newApiUrl}/ai/status`, { headers: { Accept: 'application/json' } });
     if (!res.ok) return null;
     const json = await res.json();
     return (json?.data ?? null) as AiStatus | null;
@@ -71,7 +71,7 @@ export function streamChat(
     finished = true;
     onEnd();
   };
-  xhr.open('POST', `${config.apiUrl}/ai/chat`);
+  xhr.open('POST', `${config.newApiUrl}/ai/chat`);
   xhr.setRequestHeader('Content-Type', 'application/json');
   xhr.setRequestHeader('Accept', 'text/event-stream');
   if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
@@ -100,7 +100,7 @@ export function streamChat(
 }
 
 export async function aiFeedback(conversation_id: string, message_id: number, rating: 1 | -1, visitor_id: string, token?: string | null): Promise<void> {
-  await fetch(`${config.apiUrl}/ai/feedback`, {
+  await fetch(`${config.newApiUrl}/ai/feedback`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ conversation_id, message_id, rating, visitor_id }),
@@ -112,7 +112,7 @@ export type AiSearchResult = { query: string; min_price: number | null; max_pric
 /** "pouch machine under 20k" → keywords + budget → matching products (POST /api/ai/search). */
 export async function aiSearch(q: string, visitor_id: string): Promise<AiSearchResult | null> {
   try {
-    const res = await fetch(`${config.apiUrl}/ai/search`, {
+    const res = await fetch(`${config.newApiUrl}/ai/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ q, visitor_id }),

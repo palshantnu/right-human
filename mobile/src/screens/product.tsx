@@ -14,6 +14,7 @@ import { ProductRail } from '../components/ProductCard';
 import { Badge, Button, Chip, ErrorState, H2, IconButton, Loading, Small } from '../components/ui';
 import { trustBadges } from '../data/content';
 import { useAsync } from '../hooks/useAsync';
+import { AiFab } from '../components/AiFab';
 import { WhatsAppFab } from '../components/WhatsAppFab';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import * as api from '../lib/api';
@@ -231,6 +232,7 @@ export default function ProductScreen() {
       </View>
 
       {/* Floating WhatsApp (old app): sends this product's link, kept above the Add to cart / Buy bar */}
+      <AiFab bottom={insets.bottom + 88 + 66} />
       <WhatsAppFab message={`${config.siteUrl}/product/show/${p.variant_id}`} bottom={insets.bottom + 88} />
     </View>
   );
