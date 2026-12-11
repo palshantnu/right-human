@@ -109,7 +109,7 @@ website, the app and old image URLs keep working. Requests with files are `multi
 
 | Feature | Endpoints | Who |
 | --- | --- | --- |
-| Invite links | `GET /admin/referrals/invites`, `POST /admin/referrals/invites { label }` → `{ id, code, url }` (`/partner/join/{code}`), `PATCH /admin/referrals/invites/:id/status { status: 0\|1 }` | any admin; staff see their own |
+| Invite links | `GET /admin/referrals/users?q=` (search customers to choose), `GET /admin/referrals/invites`, `POST /admin/referrals/invites { user_id, label? }` → `{ id, code, url, user }` (`/partner/join/{code}`), `PATCH /admin/referrals/invites/:id/status { status: 0\|1 }`. An invite is **personal**: made for one chosen customer, only that customer's mobile number can send the form, and it closes after one use (`used_at`, migration `004`). Approval makes that customer the partner | any admin; staff see their own |
 | Partner requests / partners | `GET /admin/referrals/partners?status=0\|1\|2\|3` (0 waiting, 1 approved, 2 rejected, 3 paused) with totals; `GET /admin/referrals/partners/:id` → partner, customers, commissions | any admin; staff see their own |
 | Approve | `POST /admin/referrals/partners/:id/approve { commission_percent 0.1–50, note? }` → creates/links the customer account by phone and the ref link `https://righthuman.in/r/{code}` | super admin / manager (type 1, 5) |
 | Status / % | `PATCH /admin/referrals/partners/:id/status { status: 1\|2\|3 }`, `PATCH /admin/referrals/partners/:id/percent { commission_percent }` (new orders only) | type 1, 5 |

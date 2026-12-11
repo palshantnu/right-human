@@ -61,17 +61,7 @@ export default function Referrals() {
   }, [status, toast]);
   useEffect(load, [load]);
 
-  async function createInvite() {
-    const label = window.prompt('Who is this invite for? (optional note, e.g. "Ravi, Jaipur")') ?? null;
-    if (label === null) return;
-    try {
-      const res = await modApi.post('referrals/invites', { label });
-      setNewInvite(res.data);
-      load();
-    } catch (err) {
-      toast.error(err.message);
-    }
-  }
+  const [creating, setCreating] = useState(false);
   async function changeStatus(p, s) {
     if (s === 2 && !window.confirm(`Reject the request from ${p.name}?`)) return;
     try {
@@ -153,11 +143,30 @@ export default function Referrals() {
   ];
 
   const inviteCols = [
-    { key: 'label', header: 'For', render: (i) => i.label || '—' },
+    {
+      key: 'user_name',
+      header: 'For customer',
+      render: (i) =>
+        i.user_id ? (
+          <div>
+            <div className="font-medium text-slate-900">{i.user_name || 'Customer'}</div>
+            <div className="text-xs text-slate-500">
+              {i.user_phone}
+              {i.label ? ` · ${i.label}` : ''}
+            </div>
+          </div>
+        ) : (
+          i.label || '—'
+        ),
+    },
     { key: 'staff_name', header: 'Created by' },
     { key: 'url', header: 'Invite link', render: (i) => <span className="block max-w-xs truncate text-xs text-slate-600">{i.url}</span> },
     { key: 'applications', header: 'Requests', className: 'text-right' },
-    { key: 'status', header: 'Status', render: (i) => (Number(i.status) === 1 ? <Badge tone="green">On</Badge> : <Badge>Off</Badge>) },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (i) => (i.used_at ? <Badge tone="indigo">Form filled</Badge> : Number(i.status) === 1 ? <Badge tone="green">Waiting for form</Badge> : <Badge>Off</Badge>),
+    },
     {
       key: 'a',
       header: 'Share',
@@ -167,7 +176,7 @@ export default function Referrals() {
           <a href={waLink(`Become a Right Human partner and earn on every order. Fill this form: ${i.url}`)} target="_blank" rel="noopener noreferrer" className="rounded-md bg-[#25D366] px-2.5 py-1 text-xs font-medium text-white">
             WhatsApp
           </a>
-          <button
+          {i.used_at ? null : <button
             type="button"
             className="text-xs text-slate-500 hover:underline"
             onClick={async () => {
@@ -180,7 +189,7 @@ export default function Referrals() {
             }}
           >
             {Number(i.status) ? 'Turn off' : 'Turn on'}
-          </button>
+          </button>}
         </div>
       ),
     },
@@ -191,7 +200,7 @@ export default function Referrals() {
       <PageHeader
         title="Referral Program"
         subtitle="Invite people as partners. Approved partners get a link; customers who join with it earn the partner a commission on every delivered order."
-        actions={<Button onClick={createInvite}>Create invite link</Button>}
+        actions={<Button onClick={() => setCreating(true)}>Create invite link</Button>}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2" role="tablist">
         {[
@@ -221,7 +230,10 @@ export default function Referrals() {
       <Modal open={Boolean(newInvite)} onClose={() => setNewInvite(null)} title="Invite link ready">
         {newInvite ? (
           <div className="space-y-4">
-            <p className="text-sm text-slate-600">Share this link. The person fills a short form; the request shows here for you and the admin.</p>
+            <p className="text-sm text-slate-600">
+              Personal link for <strong>{newInvite.user?.name || 'the customer'}</strong> ({newInvite.user?.phone}). Send it to them; they fill a short form with this mobile number and the
+              request shows under Partners for you and the admin. The link works once.
+            </p>
             <input readOnly value={newInvite.url} className={inputCls} aria-label="Invite link" />
             <div className="flex gap-2">
               <Copy text={newInvite.url} />
@@ -232,6 +244,16 @@ export default function Referrals() {
           </div>
         ) : null}
       </Modal>
+      <CreateInviteModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(inv) => {
+          setCreating(false);
+          setNewInvite(inv);
+          setTab('invites');
+          load();
+        }}
+      />
       <ApproveModal partner={approving} onClose={() => setApproving(null)} onDone={load} />
       <PartnerDetail id={viewing} onClose={() => setViewing(null)} onChange={load} canManage={canManage} />
     </div>
@@ -447,6 +469,124 @@ function PartnerDetail({ id, onClose, onChange, canManage }) {
           </section>
         </div>
       )}
+    </Modal>
+  );
+}
+
+/** Create a personal invite: search and choose the customer who will become the partner. */
+function CreateInviteModal({ open, onClose, onCreated }) {
+  const toast = useToast();
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [user, setUser] = useState(null);
+  const [label, setLabel] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!open) {
+      setQ('');
+      setResults([]);
+      setUser(null);
+      setLabel('');
+      setError(null);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || user || q.trim().length < 2) return setResults([]);
+    setSearching(true);
+    const t = setTimeout(() => {
+      modApi
+        .get('referrals/users', { q: q.trim() })
+        .then(setResults)
+        .catch((err) => toast.error(err.message))
+        .finally(() => setSearching(false));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q, open, user, toast]);
+
+  async function save(e) {
+    e.preventDefault();
+    if (!user) return setError('Choose the customer this invite is for.');
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await modApi.post('referrals/invites', { user_id: user.id, label });
+      onCreated(res.data);
+    } catch (err) {
+      setError(err.errors?.user_id?.[0] ?? err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Create invite link">
+      <form onSubmit={save} className="space-y-4">
+        <div>
+          <label htmlFor="inv-user" className="block text-sm font-medium text-slate-700">
+            Customer who will refer (partner)
+          </label>
+          {user ? (
+            <div className="mt-1 flex items-center justify-between rounded-lg border border-brand-500/40 bg-brand-50 px-3 py-2 text-sm">
+              <span>
+                <strong>{user.name || 'Customer'}</strong> · {user.phone}
+              </span>
+              <button type="button" className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setUser(null)}>
+                Change
+              </button>
+            </div>
+          ) : (
+            <>
+              <input id="inv-user" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or mobile number" className={`${inputCls} mt-1`} autoComplete="off" />
+              {q.trim().length >= 2 ? (
+                <ul className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white text-sm" role="listbox" aria-label="Customers">
+                  {searching ? <li className="px-3 py-2 text-slate-500">Searching…</li> : null}
+                  {!searching && !results.length ? <li className="px-3 py-2 text-slate-500">No customer found.</li> : null}
+                  {results.map((r) => (
+                    <li key={r.id}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected="false"
+                        disabled={Boolean(r.partner)}
+                        onClick={() => setUser(r)}
+                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <span>
+                          <span className="font-medium text-slate-900">{r.name || 'Customer'}</span> <span className="text-slate-500">· {r.phone || 'no mobile'}</span>
+                        </span>
+                        {r.partner ? <span className="text-xs text-slate-500">{r.partner === 'waiting' ? 'request waiting' : `partner (${r.partner})`}</span> : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500">Type at least 2 letters or digits.</p>
+              )}
+            </>
+          )}
+        </div>
+        <label className="block text-sm font-medium text-slate-700">
+          Note (optional)
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. met at Jaipur store" className={`${inputCls} mt-1`} />
+        </label>
+        {error ? (
+          <p className="text-sm text-red-600" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={busy}>
+            Create link
+          </Button>
+        </div>
+      </form>
     </Modal>
   );
 }

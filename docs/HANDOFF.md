@@ -79,8 +79,9 @@ editor. These need 3 NEW tables (`blogs`, `product_reviews`, `admin_activities`)
 
 Later in Dec 2026 (client requests):
 
-- **Partner referral program** (replaces the old MLM idea; old MLM / wallet stays off). Staff create an invite link →
-  the person fills `/partner/join/{code}` → staff + admin see the request in admin **Referral Program** → admin approves
+- **Partner referral program** (replaces the old MLM idea; old MLM / wallet stays off). Staff create an invite link for a
+  customer they choose (personal, one use) →
+  that customer fills `/partner/join/{code}` → staff + admin see the request in admin **Referral Program** → admin approves
   with a commission % → the partner gets `https://righthuman.in/r/{code}` (opens the app via App Links, else the
   website) → customers who log in for the first time through it are linked to the partner → commission per order,
   earned when the order is Delivered/Completed, admin marks it paid. Partners (only they) see **Refer & Earn** on web

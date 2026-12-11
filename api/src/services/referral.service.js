@@ -43,17 +43,45 @@ const isManager = (who) => who.adminType === '1' || who.adminType === '5';
 
 // ── invites (admin panel) ────────────────────────────────────────────────────
 
+const CUSTOMER_WHERE = "u.id <> 1 and (u.type is null or u.type not in (1, 4, 5)) and u.deleted_at is null";
+
+/** Customers to choose from when creating an invite (search by name or mobile). */
+export async function searchUsers(q) {
+  const term = str(q, 60);
+  if (term.length < 2) return [];
+  const like = `%${term}%`;
+  const rows = await select(
+    `select u.id, u.name, u.phone, u.email,
+       (select p.status from referral_partners p where p.user_id = u.id and p.status in (0, 1, 3) order by p.id desc limit 1) as partner_status
+     from users u where ${CUSTOMER_WHERE} and (u.name like ? or u.phone like ? or u.email like ?) order by u.id desc limit 20`,
+    [like, like, like],
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, phone: r.phone, email: r.email, partner: r.partner_status === null ? null : PARTNER_STATUS[r.partner_status] }));
+}
+
+/** A personal invite for one chosen customer: only they can use it, once. */
 export async function createInvite(who, body) {
+  const userId = Number(body?.user_id) || 0;
+  if (!userId) throw new ValidationError({ user_id: ['Choose the customer this invite is for.'] });
+  const user = await first(`select u.id, u.name, u.phone from users u where u.id = ? and ${CUSTOMER_WHERE}`, [userId]);
+  if (!user) throw new ValidationError({ user_id: ['Customer not found.'] });
+  if (!PHONE.test(String(user.phone ?? '').slice(-10))) throw new ValidationError({ user_id: ['This customer has no valid mobile number.'] });
+  const partner = await first('select status from referral_partners where user_id = ? and status in (0, 1, 3) order by id desc', [userId]);
+  if (partner) throw new ValidationError({ user_id: [Number(partner.status) === 0 ? 'This customer has already sent a request; approve it under Partners.' : 'This customer is already a partner.'] });
+  // one open invite per customer: turn older unused ones off
+  await update('referral_invites', { status: 0, updated_at: now() }, 'user_id = ? and used_at is null and status = 1', [userId]);
   const c = await uniqueCode('referral_invites', 'code', 8);
-  const id = await insert('referral_invites', { code: c, staff_id: who.userId, label: str(body?.label, 120) || null, status: 1, created_at: now(), updated_at: now() });
-  return { id, code: c, url: inviteUrl(c) };
+  const id = await insert('referral_invites', {
+    code: c, staff_id: who.userId, user_id: userId, label: str(body?.label, 120) || null, status: 1, created_at: now(), updated_at: now(),
+  });
+  return { id, code: c, url: inviteUrl(c), user: { id: user.id, name: user.name, phone: user.phone } };
 }
 
 export async function listInvites(who) {
   const rows = await select(
-    `select i.*, s.name as staff_name,
+    `select i.*, s.name as staff_name, u.name as user_name, u.phone as user_phone,
        (select count(*) from referral_partners p where p.invite_id = i.id) as applications
-     from referral_invites i left join users s on s.id = i.staff_id
+     from referral_invites i left join users s on s.id = i.staff_id left join users u on u.id = i.user_id
      ${isManager(who) ? '' : 'where i.staff_id = ?'} order by i.id desc limit 500`,
     isManager(who) ? [] : [who.userId],
   );
@@ -71,16 +99,25 @@ export async function setInviteStatus(who, id, status) {
 
 export async function inviteInfo(inviteCode) {
   const inv = await first(
-    'select i.id, i.status, s.name as staff_name from referral_invites i left join users s on s.id = i.staff_id where i.code = ?',
+    `select i.id, i.status, i.used_at, s.name as staff_name, u.name as user_name, u.phone as user_phone
+     from referral_invites i left join users s on s.id = i.staff_id left join users u on u.id = i.user_id where i.code = ?`,
     [String(inviteCode ?? '')],
   );
-  if (!inv || Number(inv.status) !== 1) throw new AppError('This invite link is not valid any more.', 404);
-  return { valid: true, staff_name: inv.staff_name ? String(inv.staff_name).split(' ')[0] : null };
+  if (!inv || Number(inv.status) !== 1) throw new AppError(inv?.used_at ? 'This invite has already been used. Our team will contact you soon.' : 'This invite link is not valid any more.', 404);
+  return {
+    valid: true,
+    staff_name: inv.staff_name ? String(inv.staff_name).split(' ')[0] : null,
+    // personal invite: greet the customer and pre-fill their name (mobile only partly, the link may be forwarded)
+    name: inv.user_name || null,
+    phone_hint: inv.user_phone ? `XXXXXX${String(inv.user_phone).slice(-4)}` : null,
+  };
 }
 
 export async function apply(inviteCode, body) {
-  const inv = await first('select * from referral_invites where code = ? and status = 1', [String(inviteCode ?? '')]);
-  if (!inv) throw new AppError('This invite link is not valid any more.', 404);
+  const inv = await first('select * from referral_invites where code = ?', [String(inviteCode ?? '')]);
+  if (!inv || Number(inv.status) !== 1) {
+    throw new AppError(inv?.used_at ? 'This invite has already been used. Our team will contact you soon.' : 'This invite link is not valid any more.', 404);
+  }
   const data = {
     name: str(body?.name, 120),
     phone: str(body?.phone, 15).replace(/\D/g, '').slice(-10),
@@ -97,13 +134,22 @@ export async function apply(inviteCode, body) {
   if (!data.city) errors.city = ['Enter your city.'];
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
+  // personal invite: only the chosen customer's mobile number can use it
+  let invitedUser = null;
+  if (inv.user_id) {
+    invitedUser = await first('select id, phone from users where id = ?', [inv.user_id]);
+    if (invitedUser && String(invitedUser.phone ?? '').slice(-10) !== data.phone) {
+      throw new ValidationError({ phone: ['This invite was sent to a different mobile number. Use the number Right Human has for you.'] });
+    }
+  }
   const existing = await first('select id, status from referral_partners where phone = ? and status in (0, 1, 3) order by id desc', [data.phone]);
   if (existing) {
     return {
       message: Number(existing.status) === 0 ? 'We already have your request. Our team will contact you soon.' : 'This mobile number is already a Right Human partner.',
     };
   }
-  await insert('referral_partners', { ...data, invite_id: inv.id, staff_id: inv.staff_id, status: 0, created_at: now(), updated_at: now() });
+  await insert('referral_partners', { ...data, invite_id: inv.id, staff_id: inv.staff_id, user_id: invitedUser?.id ?? null, status: 0, created_at: now(), updated_at: now() });
+  if (inv.user_id) await update('referral_invites', { status: 0, used_at: now(), updated_at: now() }, 'id = ?', [inv.id]); // one use
   return { message: 'Thank you! Your request has been sent. Our team will contact you soon.' };
 }
 
@@ -199,7 +245,8 @@ export async function approve(who, id, body) {
   const p = await partnerFor(who, id);
   if (Number(p.status) === 1) throw new AppError('This partner is already approved.', 422);
   const percent = percentOf(body?.commission_percent);
-  const userId = await linkUser(p.phone, p.name, p.email);
+  // personal invite → the chosen customer; older requests → found / created by mobile number
+  const userId = p.user_id ? Number(p.user_id) : await linkUser(p.phone, p.name, p.email);
   const other = await first('select id from referral_partners where user_id = ? and status in (1, 3) and id <> ?', [userId, id]);
   if (other) throw new AppError('This mobile number already has a partner account.', 422);
   const refCode = p.ref_code || (await uniqueCode('referral_partners', 'ref_code', 6));

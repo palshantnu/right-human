@@ -16,11 +16,16 @@ export default async function PartnerJoinPage({ params }: Props) {
   const { code } = await params;
   const safe = String(code).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
   let staff: string | null = null;
+  let name: string | null = null;
+  let phoneHint: string | null = null;
   let valid = false;
   try {
-    const info = await apiGetData<{ valid: boolean; staff_name: string | null }>(`/api/web/referral/invite/${safe}`, { revalidate: 60 });
+    // no cache: a personal invite closes as soon as its form is sent
+    const info = await apiGetData<{ valid: boolean; staff_name: string | null; name?: string | null; phone_hint?: string | null }>(`/api/web/referral/invite/${safe}`, { revalidate: 0 });
     valid = Boolean(info?.valid);
     staff = info?.staff_name ?? null;
+    name = info?.name ?? null;
+    phoneHint = info?.phone_hint ?? null;
   } catch {
     valid = false;
   }
@@ -32,15 +37,16 @@ export default async function PartnerJoinPage({ params }: Props) {
         {valid ? (
           <>
             <p className="mt-3 text-slate-600">
+              {name ? `Hi ${name.split(' ')[0]}, ` : ''}
               {staff ? `${staff} from Right Human invited you. ` : ''}Fill in your details. After our team approves you, you get your own referral link and earn a commission on
               every order placed by people who join with it.
             </p>
             <div className="mt-8">
-              <PartnerApply code={safe} />
+              <PartnerApply code={safe} name={name} phoneHint={phoneHint} />
             </div>
           </>
         ) : (
-          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-amber-800">This invite link is not active any more. Please ask Right Human for a new one.</p>
+          <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-amber-800">This invite link is not active any more: it may have been used already. If you sent the form, our team will contact you soon; otherwise ask Right Human for a new link.</p>
         )}
       </div>
     </Container>

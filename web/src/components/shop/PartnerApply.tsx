@@ -7,9 +7,12 @@ import { ApiError, apiFetch } from '@/lib/api';
 
 type Errors = Record<string, string[]>;
 
-/** Partner request form opened from a staff member's invite link. */
-export function PartnerApply({ code }: { code: string }) {
-  const [form, setForm] = useState({ name: '', phone: '', email: '', city: '', state: '', occupation: '', message: '' });
+/**
+ * Partner request form opened from a staff member's invite link. A personal invite (made for one
+ * customer) pre-fills the name and only accepts that customer's mobile number.
+ */
+export function PartnerApply({ code, name = null, phoneHint = null }: { code: string; name?: string | null; phoneHint?: string | null }) {
+  const [form, setForm] = useState({ name: name ?? '', phone: '', email: '', city: '', state: '', occupation: '', message: '' });
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
@@ -44,7 +47,7 @@ export function PartnerApply({ code }: { code: string }) {
       <div className="sm:col-span-2">
         <TextField label="Full name" name="name" autoComplete="name" value={form.name} onChange={set('name')} error={err('name')} required />
       </div>
-      <TextField label="Mobile number" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '') }))} error={err('phone')} required />
+      <TextField label="Mobile number" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '') }))} error={err('phone')} hint={phoneHint ? `Use your number registered with Right Human (${phoneHint})` : undefined} required />
       <TextField label="Email (optional)" name="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={err('email')} />
       <TextField label="City" name="city" autoComplete="address-level2" value={form.city} onChange={set('city')} error={err('city')} required />
       <TextField label="State (optional)" name="state" autoComplete="address-level1" value={form.state} onChange={set('state')} />
