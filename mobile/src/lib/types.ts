@@ -54,7 +54,7 @@ export type ProductDetail = {
 /** galleryshow row: a product video (Video is a YouTube link or an uploaded file name) */
 export type Video = { id: string; title: string | null; description: string | null; video: string | null; product: Product };
 
-export type SessionUser = { user_id: number; name: string | null; email: string | null; phone: string | null };
+export type SessionUser = { user_id: number; name: string | null; email: string | null; phone: string | null; /** new: for the AI order assistant (login from this app version on) */ token?: string | null };
 
 export type CartItem = Product & { quantity: number; total: number };
 export type Cart = { items: CartItem[]; count: number; subtotal: number; shipping: number; total: number; advance: number };

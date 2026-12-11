@@ -1,8 +1,11 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AiPicks } from '../components/AiPicks';
 import { ProductGrid } from '../components/ProductGrid';
 import { Chip, Empty, Loading, Small } from '../components/ui';
+import { aiSearch, type AiSearchResult } from '../lib/ai';
+import { authStorage } from '../lib/auth-storage';
 import { useT } from '../lib/i18n';
 import { router } from '../navigation/router';
 import * as api from '../lib/api';
@@ -20,6 +23,15 @@ export default function Search() {
   const [results, setResults] = useState<Product[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picks, setPicks] = useState<{ q: string; data: AiSearchResult } | null>(null);
+
+  // AI picks: when the visitor presses Search (not on every letter, to keep the cost down)
+  async function askAi() {
+    const q = text.trim();
+    if (q.length < 3 || picks?.q === q) return;
+    const data = await aiSearch(q, await authStorage.visitorId());
+    if (data) setPicks({ q, data });
+  }
 
   useEffect(() => {
     const t = text.trim();
@@ -53,6 +65,9 @@ export default function Search() {
             placeholder="Search machines, kits, guides…"
             placeholderTextColor={colors.muted}
             returnKeyType="search"
+            onSubmitEditing={() => {
+              askAi().catch(() => undefined);
+            }}
             accessibilityLabel="Search products"
             style={styles.input}
           />
@@ -78,7 +93,7 @@ export default function Search() {
           {loading ? <Loading /> : null}
         </View>
       ) : loading && !results.length ? <Loading label="Searching…" /> : (
-        <ProductGrid products={results} empty={<Empty icon="search" title={error ?? `No results for "${text.trim()}"`} text="Try another word, or ask us on WhatsApp." />} />
+        <ProductGrid products={results} header={picks && picks.q === text.trim() ? <AiPicks data={picks.data} q={picks.q} /> : undefined} empty={<Empty icon="search" title={error ?? `No results for "${text.trim()}"`} text="Try another word, or ask us on WhatsApp." />} />
       )}
     </View>
   );

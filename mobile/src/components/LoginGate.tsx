@@ -7,11 +7,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Modal, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { navigationRef } from '../navigation/router';
 import { LoginForm } from '../screens/login';
 import { useStore } from '../store/StoreProvider';
 import { colors } from '../theme';
 
 const FREE_MS = 60_000;
+/** Screens the login never covers (the partner invite form is filled before having an account, like on the website). */
+const OPEN_SCREENS = new Set(['PartnerJoin']);
 const VISIT_KEY = 'rh_visit';
 /** A visit ends when the app has not been open for this long; the next visit gets a fresh minute. */
 const NEW_VISIT_GAP = 30 * 60_000;
@@ -40,6 +43,13 @@ async function touchVisit() {
 export function LoginGate() {
   const { ready, user } = useStore();
   const [due, setDue] = useState(false);
+  const [screen, setScreen] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const read = () => setScreen(navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined);
+    read();
+    return navigationRef.addListener('state', read);
+  }, []);
 
   useEffect(() => {
     if (!ready || user) {
@@ -63,7 +73,7 @@ export function LoginGate() {
   }, [ready, user]);
 
   return (
-    <Modal visible={due && !user} animationType="slide" onRequestClose={() => undefined} statusBarTranslucent={false}>
+    <Modal visible={due && !user && !OPEN_SCREENS.has(screen ?? '')} animationType="slide" onRequestClose={() => undefined} statusBarTranslucent={false}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
         <View style={{ flex: 1 }}>
           <LoginForm title="Login to continue" onDone={() => setDue(false)} />

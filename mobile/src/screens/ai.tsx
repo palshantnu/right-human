@@ -1,7 +1,7 @@
 /**
- * Right Human AI: Business Consultant and Product Finder (answers come from the product list and
- * approved help articles via our API). Order questions open the app's own Orders screen, since the
- * app login has no token the AI could use to read orders safely.
+ * Right Human AI: Business Consultant, Product Finder and Order Assistant (answers come from the
+ * product list, approved help articles and the customer's own orders via our API). The Order
+ * Assistant needs the login token the app gets from this version on; older logins are asked to log in again.
  */
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useEffect, useRef, useState } from 'react';
@@ -15,10 +15,11 @@ import { productImage } from '../lib/assets';
 import { authStorage } from '../lib/auth-storage';
 import { formatINR } from '../lib/format';
 import { useI18n, useT } from '../lib/i18n';
+import { useStore } from '../store/StoreProvider';
 import { router, useParams } from '../navigation/router';
 import { colors, radius, shadow, space } from '../theme';
 
-type Msg = { key: string; role: 'user' | 'assistant'; text: string; cards?: AiCard[]; id?: number; rating?: 1 | -1; error?: boolean };
+type Msg = { key: string; role: 'user' | 'assistant'; text: string; cards?: AiCard[]; id?: number; rating?: 1 | -1; error?: boolean; login?: boolean };
 
 const FEATURES: { id: AiFeature; label: string; hello: string; examples: string[] }[] = [
   {
@@ -33,12 +34,20 @@ const FEATURES: { id: AiFeature; label: string; hello: string; examples: string[
     hello: 'What do you need? I will find the right machine or kit with real prices.',
     examples: ['Pouch filling machine under ₹20,000', 'Packaged drinking water plant'],
   },
+  {
+    id: 'order',
+    label: 'My orders',
+    hello: 'Ask about your orders: status, payment or tracking.',
+    examples: ['Where is my last order?', 'Is my payment done?'],
+  },
 ];
 const TOOL_TEXT: Record<string, string> = {
   search_products: 'Searching products…',
   get_product: 'Checking product details…',
   list_categories: 'Looking at categories…',
   search_knowledge: 'Checking our help articles…',
+  get_my_orders: 'Checking your orders…',
+  get_order: 'Checking your order…',
 };
 
 /** **bold** and [text](url) inside one line; product links open the product screen. */
@@ -89,12 +98,14 @@ function Answer({ text }: { text: string }) {
 
 export default function AiScreen() {
   const params = useParams<{ feature?: string; q?: string }>();
+  const { user } = useStore();
+  const token = user?.token ?? null;
   const t = useT();
   const { lang } = useI18n();
   const wa = useWhatsApp();
   const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<AiStatus | null | undefined>(undefined);
-  const [feature, setFeature] = useState<AiFeature>(params.feature === 'product_finder' ? 'product_finder' : 'consultant');
+  const [feature, setFeature] = useState<AiFeature>(params.feature === 'product_finder' || params.feature === 'order' ? params.feature : 'consultant');
   const [threads, setThreads] = useState<Record<string, Msg[]>>({});
   const [convs, setConvs] = useState<Record<string, string>>({});
   const [input, setInput] = useState('');
@@ -132,12 +143,13 @@ export default function AiScreen() {
         },
         onCards: (items) => patch((m) => ({ ...m, cards: items })),
         onDone: (d) => patch((m) => ({ ...m, id: d.message_id })),
-        onError: (e) => patch((m) => ({ ...m, text: m.text ? `${m.text}\n\n${e.message}` : e.message, error: true })),
+        onError: (e) => patch((m) => ({ ...m, text: m.text ? `${m.text}\n\n${e.message}` : e.message, error: true, login: e.code === 'login_required' })),
       },
       () => {
         setBusy(false);
         setWorking(null);
       },
+      token,
     );
   }
 
@@ -153,7 +165,7 @@ export default function AiScreen() {
     const conv = convs[feature];
     if (!m.id || !conv) return;
     setThreads((th) => ({ ...th, [feature]: (th[feature] ?? []).map((x) => (x.key === m.key ? { ...x, rating: r } : x)) }));
-    aiFeedback(conv, m.id, r, await authStorage.visitorId()).catch(() => undefined);
+    aiFeedback(conv, m.id, r, await authStorage.visitorId(), token).catch(() => undefined);
   }
 
   if (status === undefined) return <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>;
@@ -173,7 +185,6 @@ export default function AiScreen() {
         {FEATURES.filter((f) => status.features[f.id]).map((f) => (
           <Chip key={f.id} label={f.label} active={feature === f.id} onPress={() => setFeature(f.id)} />
         ))}
-        <Chip label="My orders" icon="receipt-outline" onPress={() => router.push('/orders')} />
       </ScrollView>
 
       <FlatList
@@ -184,8 +195,15 @@ export default function AiScreen() {
         contentContainerStyle={{ padding: space.md, gap: space.md }}
         ListHeaderComponent={
           <View style={{ gap: space.md }}>
-            <View style={[styles.bubble, styles.bot]}>
+            <View style={[styles.bubble, styles.bot, { gap: space.sm }]}>
               <Text style={styles.msgText}>{t(current.hello)}</Text>
+              {feature === 'order' && !token ? (
+                <>
+                  <Small style={{ color: colors.muted }}>{user ? 'Please log in once more so I can see your orders.' : 'Log in to see your orders.'}</Small>
+                  <Button title={user ? 'Log in again' : 'Log in'} size="sm" onPress={() => router.push({ pathname: '/login', params: { redirect: '/ai?feature=order' } })} style={{ alignSelf: 'flex-start' }} />
+                  <Button title="Open My orders" size="sm" variant="outline" onPress={() => router.push('/orders')} style={{ alignSelf: 'flex-start' }} />
+                </>
+              ) : null}
             </View>
             {messages.length === 0 && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -208,6 +226,7 @@ export default function AiScreen() {
               {m.text ? (
                 <View style={[styles.bubble, styles.bot, m.error && styles.err]}>
                   <Answer text={m.text} />
+                  {m.login ? <Button title="Log in" size="sm" onPress={() => router.push({ pathname: '/login', params: { redirect: '/ai?feature=order' } })} style={{ alignSelf: 'flex-start', marginTop: space.sm }} /> : null}
                 </View>
               ) : null}
               {m.cards?.length ? (

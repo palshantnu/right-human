@@ -92,9 +92,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setWishlist([]);
   }, []);
 
+  // keeps the login token when a screen saves an updated profile without it
   const setUser = useCallback((u: SessionUser) => {
-    authStorage.save(u);
-    setUserState(u);
+    setUserState((prev) => {
+      const next = { ...u, token: u.token ?? prev?.token ?? null };
+      authStorage.save(next);
+      return next;
+    });
   }, []);
 
   const requireLogin = useCallback(() => {

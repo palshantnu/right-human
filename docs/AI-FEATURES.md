@@ -9,7 +9,7 @@ and **phase 2** (Product Finder F2, Business Consultant F1, Order Assistant F4).
 | --- | --- |
 | Website, every page | **Ask Right Human AI** button (above WhatsApp). Chat panel with 3 tabs: *Business idea* (F1), *Find a product* (F2), *My orders* (F4, logged-in only). Answers stream word by word, product cards with real price/stock, 👍/👎, a notice, and **Talk to a person** (WhatsApp +91 8000749595) always visible. Hidden on login, checkout and partner pages. |
 | Website search | Typing 3+ letters in the header search shows **Ask AI: "…"**. The results page (`/products?q=`) shows an **AI picks** row: the AI reads "pouch machine under 20k" as keywords + budget. |
-| App | Home **Ask AI** button, Search → **Ask AI: "…"**, Account → Help → **Ask Right Human AI**. Business idea + Find a product. *My orders* opens the app's own Orders screen (see "App and orders" below). |
+| App | Home **Ask AI** button, Search → **Ask AI: "…"** and **AI picks** (after pressing Search), Account → Help → **Ask Right Human AI**. Business idea, Find a product and My orders. |
 | Admin → **AI Assistant** | *Overview* (questions, cost, 👍 rate, reply time, budget bar, per day / per feature), *Conversations* (read chats; filter 👎), *Knowledge Center* (add / edit / approve / archive; import old FAQ + policy pages as drafts), *Settings* (kill switch, per-feature on/off, notice text, server limits). Changing settings, approving and importing: super admin / manager only. |
 
 ## Rules the AI follows (enforced in code, not only in the prompt)
@@ -29,9 +29,10 @@ and **phase 2** (Product Finder F2, Business Consultant F1, Order Assistant F4).
 
 ## App and orders
 
-The app's login (old `verifyotppost`) gives the app no token, only a user id, and that response must not change. A
-user id alone cannot prove who is asking, so the app does **not** get the Order Assistant; its chat links to the app's
-Orders screen instead. The website (JWT login) has the Order Assistant.
+The old app login (`verifyotppost`) returned no token. The new app now sends an extra `want_token: 1` and then gets a
+`token` (180-day JWT) in the response; the old app never sends it, so its response is exactly as before (tested:
+keys `status, message, user` without it). The app sends this token to `/api/ai/chat`, so the Order Assistant works
+in the app too. Users who logged in before updating the app are asked to log in once more for *My orders*.
 
 The app calls `https://righthuman.in/api/ai/*` (its `SERVER` in `mobile/src/lib/config.ts`). Until go-live that host is
 still the old Laravel site, so AI in the app works after go-live or in a staging build pointed at

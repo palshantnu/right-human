@@ -1,5 +1,6 @@
 /** AppController: login / OTP / profile endpoints */
 import { attribute } from '../../services/referral.service.js';
+import { signAccessToken } from '../../services/token.service.js';
 import { config } from '../../config/env.js';
 import { input } from '../../middlewares/legacyInput.js';
 import { cartData, cartTotal, mobileUserData, userData, wishlistData } from '../../services/legacy/cart.service.js';
@@ -107,7 +108,11 @@ export async function verifyOtpPost(req, res) {
     const model = await first('select * from `users` where `users`.`id` = ? and `users`.`deleted_at` is null', [user.id]);
     if (!model) return res.status(500).json({ status: false, message: 'User could not be authenticated.' });
 
-    return res.json({ status: true, message: 'Login successful.', user: userModel(model, { renameIdTo: 'user_id' }) });
+    const body = { status: true, message: 'Login successful.', user: userModel(model, { renameIdTo: 'user_id' }) };
+    // New app only: asks with want_token=1 for a token (used by the AI order assistant). The old app never
+    // sends it, so its response is exactly as before.
+    if (looseEq(input(req, 'want_token'), 1)) body.token = signAccessToken({ id: model.id }, { expiresIn: '180d' }).token;
+    return res.json(body);
   } catch (err) {
     return res.status(500).json({ status: false, message: 'Something went wrong.', error: err.message });
   }

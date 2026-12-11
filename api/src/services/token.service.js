@@ -13,10 +13,10 @@ import { logger } from '../utils/logger.js';
 
 const JWT_ALGORITHM = 'HS256';
 
-export function signAccessToken(user) {
+export function signAccessToken(user, { expiresIn = config.auth.jwtExpiresIn } = {}) {
   const token = jwt.sign({ sub: String(user.id), typ: 'access' }, config.auth.jwtSecret, {
     algorithm: JWT_ALGORITHM,
-    expiresIn: config.auth.jwtExpiresIn,
+    expiresIn,
   });
   const { exp } = jwt.decode(token);
   return { token, expiresIn: exp - Math.floor(Date.now() / 1000) };

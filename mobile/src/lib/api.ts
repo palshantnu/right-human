@@ -89,9 +89,10 @@ export async function verifyLoginOtp(mobilenumber: string, otp: string, device_t
     mobilenumber, otp, device_token,
     ...(ref_code ? { ref_code } : {}),
     ...(visitor_id ? { visitor_id } : {}),
+    want_token: 1,
   });
   if (res?.message !== 'Login successful.' || !res.user) throw new ApiError(res?.message ?? 'Invalid OTP');
-  return normalizeUser(res.user);
+  return { ...normalizeUser(res.user), token: typeof res.token === 'string' ? res.token : null };
 }
 
 export function normalizeUser(u: Raw): SessionUser {
@@ -478,4 +479,15 @@ export async function recordRefVisit(code: string, visitor_id: string, source: '
 export async function getRefInfo(code: string): Promise<{ valid: boolean; partner_name?: string }> {
   const res = await get<Raw>(`web/referral/code/${enc(code)}`);
   return (res?.data ?? { valid: false }) as { valid: boolean; partner_name?: string };
+}
+
+/** Partner invite form (/partner/join/{code}): who invited, the invited customer's name and phone hint. */
+export type PartnerInvite = { valid: boolean; staff_name?: string; name?: string | null; phone_hint?: string | null; message?: string };
+export async function getPartnerInvite(code: string): Promise<PartnerInvite> {
+  const res = await get<Raw>(`web/referral/invite/${enc(code)}`);
+  return (res?.data ?? { valid: false }) as PartnerInvite;
+}
+export async function applyPartner(code: string, body: { name: string; phone: string; email: string; city: string; state: string; occupation: string; message: string }): Promise<string> {
+  const res = await post<Raw>(`web/referral/invite/${enc(code)}`, body);
+  return String(res?.message ?? 'Request sent');
 }

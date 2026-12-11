@@ -3,11 +3,12 @@ import { useI18n } from '../lib/i18n';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router, useParams } from '../navigation/router';
 import { ScreenOptions } from '../navigation/ScreenOptions';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppImage } from '../components/AppImage';
 import { HtmlView } from '../components/HtmlView';
+import { ImageViewer } from '../components/ImageViewer';
 import { Price } from '../components/Price';
 import { ProductRail } from '../components/ProductCard';
 import { Badge, Button, Chip, ErrorState, H2, IconButton, Loading, Small } from '../components/ui';
@@ -33,6 +34,8 @@ export default function ProductScreen() {
   const { lang, th } = useI18n();
   const q = useAsync(() => api.getProduct(variantId, userId ?? 0), [variantId, userId]);
   const [slide, setSlide] = useState(0);
+  const [viewer, setViewer] = useState<number | null>(null);
+  const pager = useRef<FlatList<{ file: string; slot: number }>>(null);
   const [tab, setTab] = useState<'description' | 'specs'>('description');
   const [adding, setAdding] = useState(false);
 
@@ -74,14 +77,23 @@ export default function ProductScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}>
         <View>
           <FlatList
+            ref={pager}
             horizontal
             pagingEnabled
+            getItemLayout={(_d, i) => ({ length: width, offset: width * i, index: i })}
             data={gallery}
             keyExtractor={(g, i) => `${g.file}-${i}`}
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={(e) => setSlide(Math.round(e.nativeEvent.contentOffset.x / width))}
-            renderItem={({ item }) => <AppImage uri={productImage(item.file, item.slot)} style={{ width, height: width * 0.9 }} label={p.name} />}
+            renderItem={({ item, index }) => (
+              <Pressable onPress={() => setViewer(index)} accessibilityRole="imagebutton" accessibilityLabel={`${p.name}: open photo to zoom`}>
+                <AppImage uri={productImage(item.file, item.slot)} style={{ width, height: width * 0.9 }} label={p.name} />
+              </Pressable>
+            )}
           />
+          <View style={styles.zoomHint} pointerEvents="none">
+            <Ionicons name="expand-outline" size={14} color={colors.white} />
+          </View>
           {p.discount >= 5 ? <View style={{ position: 'absolute', top: 12, left: 12 }}><Badge label={`${p.discount}% OFF`} /></View> : null}
           {gallery.length > 1 ? (
             <View style={styles.dots}>
@@ -89,6 +101,25 @@ export default function ProductScreen() {
             </View>
           ) : null}
         </View>
+        {gallery.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+            {gallery.map((g, i) => (
+              <Pressable
+                key={`t-${g.file}-${i}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Photo ${i + 1}`}
+                onPress={() => {
+                  setSlide(i);
+                  pager.current?.scrollToIndex({ index: i, animated: true });
+                }}
+                style={[styles.thumb, i === slide && styles.thumbOn]}
+              >
+                <AppImage uri={productImage(g.file, g.slot)} style={styles.thumbImg} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+        <ImageViewer images={gallery.map((g) => productImage(g.file, g.slot)).filter((u): u is string => Boolean(u))} index={viewer} onClose={() => setViewer(null)} title={p.name} />
 
         <View style={styles.section}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
@@ -207,6 +238,11 @@ export default function ProductScreen() {
 
 const styles = StyleSheet.create({
   dots: { position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 6 },
+  thumbs: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm },
+  thumb: { width: 60, height: 60, borderRadius: radius.sm, borderWidth: 2, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.surface },
+  thumbOn: { borderColor: colors.primary },
+  thumbImg: { width: '100%', height: '100%' },
+  zoomHint: { position: 'absolute', top: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 14, padding: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primaryLine },
   dotActive: { width: 18, backgroundColor: colors.primary },
   section: { paddingHorizontal: space.lg, marginTop: space.lg },

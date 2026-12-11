@@ -35,6 +35,7 @@ export function streamChat(
   body: { feature: AiFeature; message: string; conversation_id?: string | null; lang?: string; visitor_id: string },
   h: Handlers,
   onEnd: () => void,
+  token?: string | null,
 ): () => void {
   const xhr = new XMLHttpRequest();
   let seen = 0;
@@ -73,6 +74,7 @@ export function streamChat(
   xhr.open('POST', `${config.apiUrl}/ai/chat`);
   xhr.setRequestHeader('Content-Type', 'application/json');
   xhr.setRequestHeader('Accept', 'text/event-stream');
+  if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
   xhr.onprogress = parse;
   xhr.onload = () => {
     if (xhr.status >= 400) {
@@ -97,10 +99,27 @@ export function streamChat(
   };
 }
 
-export async function aiFeedback(conversation_id: string, message_id: number, rating: 1 | -1, visitor_id: string): Promise<void> {
+export async function aiFeedback(conversation_id: string, message_id: number, rating: 1 | -1, visitor_id: string, token?: string | null): Promise<void> {
   await fetch(`${config.apiUrl}/ai/feedback`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ conversation_id, message_id, rating, visitor_id }),
   }).catch(() => null);
+}
+
+export type AiSearchResult = { query: string; min_price: number | null; max_price: number | null; reply: string | null; ai: boolean; items: AiCard[] };
+
+/** "pouch machine under 20k" → keywords + budget → matching products (POST /api/ai/search). */
+export async function aiSearch(q: string, visitor_id: string): Promise<AiSearchResult | null> {
+  try {
+    const res = await fetch(`${config.apiUrl}/ai/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ q, visitor_id }),
+    });
+    if (!res.ok) return null;
+    return ((await res.json())?.data ?? null) as AiSearchResult | null;
+  } catch {
+    return null;
+  }
 }

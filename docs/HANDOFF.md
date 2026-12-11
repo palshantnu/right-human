@@ -102,6 +102,11 @@ Later in Dec 2026 (client requests):
   tools; key only in `api/.env` (`OPENAI_API_KEY`, `OPENAI_MODEL`, `AI_ENABLED=true`). Migration `006_ai.sql`, nginx
   `location /api/ai/chat` block. Full details, setup and test results: `docs/AI-FEATURES.md`.
 
+- **App catches up with the website** (Dec 2026): product photos with thumbnails + full-screen pinch/double-tap zoom
+  (`mobile/src/components/ImageViewer.tsx`), AI picks in search, AI Order Assistant, partner invite form
+  (`/partner/join/{code}` screen + Android App Link). New login design on website (`/user/login`, 1-minute popup) and app.
+  `verifyotppost` accepts an optional `want_token: 1` (new app only) and then adds `token`; without it the response is unchanged.
+
 ## Local testing approach
 
 - A throwaway MySQL (Homebrew `mysqld`, port 3399) loaded with `humanrights.sql`; Razorpay keys in that copy are

@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { Logo } from '@/components/brand/Logo';
+import { LoginShowcase } from './LoginShowcase';
 import { useStore } from '@/components/providers/StoreProvider';
 import { LoginOtp } from './LoginOtp';
 
@@ -94,15 +94,17 @@ export function LoginGate() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-      <div className="w-full max-w-md rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl sm:p-8">
-        <Logo className="h-10 w-auto" />
-        <h2 id="gate-title" className="mt-5 text-h3 font-bold text-slate-900">
-          Login to continue
-        </h2>
-        <p className="mt-1 mb-6 text-small text-slate-600">Enter your mobile number to keep exploring Right Human products, prices and offers. New here? Your account is created automatically.</p>
-        <Suspense fallback={null}>
-          <LoginOtp onSuccess={() => setDue(false)} />
-        </Suspense>
+      <div className="max-h-[100dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+        <LoginShowcase compact className="px-6 pt-6 pb-12" />
+        <div className="relative -mt-6 rounded-t-3xl bg-white px-6 pt-6 pb-8">
+          <h2 id="gate-title" className="text-h3 font-bold text-ink">
+            Login to continue
+          </h2>
+          <p className="mt-1 mb-5 text-small text-slate-600">Enter your mobile number. New here? Your account is created automatically.</p>
+          <Suspense fallback={null}>
+            <LoginOtp onSuccess={() => setDue(false)} />
+          </Suspense>
+        </div>
       </div>
     </div>
   );

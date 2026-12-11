@@ -51,6 +51,8 @@
             <data android:pathPrefix="/product/show/" />
             <!-- Partner referral links: https://righthuman.in/r/{code} -->
             <data android:pathPrefix="/r/" />
+            <!-- Partner invite form: https://righthuman.in/partner/join/{code} -->
+            <data android:pathPrefix="/partner/join/" />
         </intent-filter>
       </activity>
     </application>
