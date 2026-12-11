@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { AiAssistant } from '@/components/ai/AiAssistant';
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { FloatingWhatsApp } from '@/components/layout/FloatingWhatsApp';
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <Footer />
           <BottomNav />
           <FloatingWhatsApp href={whatsappLink(undefined, whatsappNumber)} number={normalizeWhatsApp(whatsappNumber)} siteUrl={siteConfig.url} />
+          <AiAssistant />
           <LoginGate />
           <PageTranslator />
         </StoreProvider>

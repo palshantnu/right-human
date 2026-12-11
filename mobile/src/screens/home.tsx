@@ -8,6 +8,7 @@ import { BannerCarousel } from '../components/BannerCarousel';
 import { ProductRail } from '../components/ProductCard';
 import { TopBar } from '../components/TopBar';
 import { Button, ErrorState, H2, Loading, SectionHeader, Small } from '../components/ui';
+import { AiFab } from '../components/AiFab';
 import { WhatsAppFab } from '../components/WhatsAppFab';
 import { HOME_SECTION_CATEGORY, announcements, homeFaqs, howItWorks, trustBadges } from '../data/content';
 import { useAsync } from '../hooks/useAsync';
@@ -141,6 +142,7 @@ export default function Home() {
           <Button title="See all FAQs" variant="ghost" onPress={() => router.push('/faqs')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
         </View>
       </ScrollView>
+      <AiFab />
       <WhatsAppFab />
     </View>
   );

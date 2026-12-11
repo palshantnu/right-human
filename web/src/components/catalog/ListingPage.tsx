@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 import { CategoryChips } from '@/components/catalog/CategoryChips';
 import { ProductGridView, SortableProductGrid } from '@/components/catalog/SortableProductGrid';
@@ -7,9 +8,9 @@ import { Container } from '@/components/ui/Container';
 import { itemListJsonLd } from '@/lib/structured-data';
 import type { ProductCardData, Section } from '@/types/catalog';
 
-type Props = { title: string; intro?: string; path: string; active: string; sections: Section[]; items: ProductCardData[] };
+type Props = { title: string; intro?: string; path: string; active: string; sections: Section[]; items: ProductCardData[]; before?: ReactNode };
 
-export function ListingPage({ title, intro, path, active, sections, items }: Props) {
+export function ListingPage({ title, intro, path, active, sections, items, before }: Props) {
   return (
     <>
       <JsonLd data={itemListJsonLd(title, items)} />
@@ -24,6 +25,7 @@ export function ListingPage({ title, intro, path, active, sections, items }: Pro
         </Container>
       </section>
       <Container className="py-6 md:py-10">
+        {before}
         <Suspense fallback={<ProductGridView products={items} />}>
           <SortableProductGrid products={items} />
         </Suspense>

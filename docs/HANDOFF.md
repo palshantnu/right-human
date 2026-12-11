@@ -97,6 +97,11 @@ Later in Dec 2026 (client requests):
   (put `translate="no"` on anything that must not be translated). App: Account → Language; the UI kit (`ui.tsx`)
   translates its text, product names and descriptions too.
 
+- **Right Human AI (OpenAI, phase 1 + 2)**: chat on website (Business idea, Find a product, My orders), AI search,
+  app chat, admin **AI Assistant** (usage/cost, conversations, Knowledge Center, kill switch). Facts only from fixed DB
+  tools; key only in `api/.env` (`OPENAI_API_KEY`, `OPENAI_MODEL`, `AI_ENABLED=true`). Migration `006_ai.sql`, nginx
+  `location /api/ai/chat` block. Full details, setup and test results: `docs/AI-FEATURES.md`.
+
 ## Local testing approach
 
 - A throwaway MySQL (Homebrew `mysqld`, port 3399) loaded with `humanrights.sql`; Razorpay keys in that copy are

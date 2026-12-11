@@ -10,6 +10,8 @@ import * as m from '../controllers/admin/modules.controller.js';
 import { adminMultipart, fileOf, saveUpload } from '../services/admin/files.js';
 import { recordAdminActivity, feed } from '../services/admin/activity.service.js';
 import * as referral from '../services/referral.service.js';
+import * as aiAdmin from '../services/ai/admin.service.js';
+import * as knowledge from '../services/ai/knowledge.service.js';
 import { dashboard as dashboardV2 } from '../services/admin/dashboard.service.js';
 import { config } from '../config/env.js';
 import { ValidationError } from '../utils/AppError.js';
@@ -33,8 +35,29 @@ router.get('/dashboard', async (req, res) => success(res, await dashboardV2(who(
 // Bell: admin activity + new orders / tickets / customers / reviews
 router.get('/activities', async (req, res) => success(res, await feed(who(req), { limit: req.query.limit })));
 // Referral program (staff see their own invites / partners; approve, % and payouts: admin & manager)
+// AI assistant: settings (managers change them), usage / cost, conversation review, Knowledge Center
+router.get('/ai/settings', async (_req, res) => success(res, await aiAdmin.getSettings()));
+router.put('/ai/settings', async (req, res) => {
+  const out = await aiAdmin.saveSettings(who(req), req.body);
+  return success(res, await aiAdmin.getSettings(), out.message);
+});
+router.get('/ai/usage', async (req, res) => success(res, await aiAdmin.usage(req.query)));
+router.get('/ai/conversations', async (req, res) => success(res, await aiAdmin.conversations(req.query)));
+router.get('/ai/conversations/:id', async (req, res) => success(res, await aiAdmin.conversation(req.params.id)));
+router.get('/ai/knowledge', async (req, res) => success(res, await knowledge.list(req.query)));
+router.post('/ai/knowledge/import', async (req, res) => {
+  const out = await knowledge.importSources(who(req));
+  return success(res, out, out.message);
+});
+router.get('/ai/knowledge/:id', async (req, res) => success(res, await knowledge.get(req.params.id)));
+router.post('/ai/knowledge', async (req, res) => success(res, await knowledge.create(who(req), req.body ?? {}), 'Document saved', 201));
+router.put('/ai/knowledge/:id', async (req, res) => success(res, await knowledge.save(who(req), req.params.id, req.body ?? {}), 'Document saved'));
+router.patch('/ai/knowledge/:id/status', async (req, res) => success(res, await knowledge.setStatus(who(req), req.params.id, req.body?.status), 'Status changed'));
 router.get('/referrals/settings', async (_req, res) => success(res, await referral.getSettings()));
-router.put('/referrals/settings', async (req, res) => success(res, await referral.getSettings(), (await referral.saveSettings(who(req), req.body)).message));
+router.put('/referrals/settings', async (req, res) => {
+  const out = await referral.saveSettings(who(req), req.body);
+  return success(res, await referral.getSettings(), out.message);
+});
 router.get('/referrals/report', async (req, res) => success(res, await referral.report(who(req), req.query)));
 router.get('/referrals/users', async (req, res) => success(res, await referral.searchUsers(req.query.q)));
 router.get('/referrals/invites', async (req, res) => success(res, await referral.listInvites(who(req))));

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AiSearchPicks } from '@/components/ai/AiSearchPicks';
 import { ListingPage } from '@/components/catalog/ListingPage';
 import { apiGetData } from '@/lib/api';
 import { getProductList, getSections } from '@/lib/catalog';
@@ -34,6 +35,7 @@ export default async function ProductsPage({ searchParams }: Props) {
       active="all"
       sections={sections}
       items={list?.items ?? []}
+      before={q ? <AiSearchPicks q={q.slice(0, 200)} /> : undefined}
     />
   );
 }

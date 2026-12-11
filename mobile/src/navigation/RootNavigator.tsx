@@ -4,6 +4,7 @@ import { DefaultTheme, NavigationContainer, type LinkingOptions, type PathConfig
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { ComponentProps } from 'react';
 import AccountScreen from '../screens/account';
+import AiScreen from '../screens/ai';
 import AddressScreen from '../screens/address';
 import CartScreen from '../screens/cart';
 import CategoriesScreen from '../screens/categories';
@@ -108,6 +109,7 @@ export function RootNavigator() {
         <Stack.Screen name="Web" component={WebScreen} options={{ title: '' }} />
         <Stack.Screen name="Ref" component={RefScreen} options={{ title: t('Welcome') }} />
         <Stack.Screen name="Refer" component={ReferScreen} options={{ title: t('Refer & Earn') }} />
+        <Stack.Screen name="Ai" component={AiScreen} options={{ title: t('Right Human AI') }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

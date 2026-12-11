@@ -56,6 +56,7 @@ export default function Account() {
     {
       title: 'Help',
       items: [
+        { icon: 'sparkles-outline', label: 'Ask Right Human AI', href: '/ai' },
         { icon: 'headset-outline', label: 'Customer service', href: '/consult' },
         { icon: 'ticket-outline', label: 'Raise a support ticket', href: '/support', auth: true },
         { icon: 'logo-whatsapp', label: 'Chat on WhatsApp', onPress: () => wa.open() },

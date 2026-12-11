@@ -131,3 +131,10 @@ Commission rows are created/updated from the orders of referred customers every 
 | Attribution | **First-touch**: the earliest partner link this visitor opened inside the attribution window wins; else the `ref_code` sent at login. Latest link = `referral_users.last_partner_id` (reports only). `via` = link / install / manual | — |
 | Settings | `GET /admin/referrals/settings` → `{ attribution_days }`; `PUT { attribution_days 1–365 }` (default 30) | read: any admin; change: type 1, 5 |
 | Report | `GET /admin/referrals/report?from=&to=` → totals + per partner: clicks, visitors, registered, pending (not logged in, inside window), expired, conversion %, joined, lost_to_first_touch, orders, sales, commission pending/earned/paid | any admin; staff see their own partners |
+
+## Dec 2026 — AI Assistant
+
+`/admin/ai/*`: settings (kill switch, features, notice; managers change), usage/cost, conversation review, Knowledge
+Center (CRUD, approve/archive by managers, import FAQ + policies as drafts). Endpoints, tables and rules:
+`docs/AI-FEATURES.md`.
+

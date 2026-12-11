@@ -1,8 +1,10 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ProductGrid } from '../components/ProductGrid';
 import { Chip, Empty, Loading, Small } from '../components/ui';
+import { useT } from '../lib/i18n';
+import { router } from '../navigation/router';
 import * as api from '../lib/api';
 import type { Product } from '../lib/types';
 import { useStore } from '../store/StoreProvider';
@@ -13,6 +15,7 @@ const SUGGESTIONS = ['Water bottle', 'Ice candy', 'Packing machine', 'RO plant',
 /** productSearch/{text}/{user_id} — same call as the old app's search bar */
 export default function Search() {
   const { userId } = useStore();
+  const tr = useT();
   const [text, setText] = useState('');
   const [results, setResults] = useState<Product[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,6 +58,16 @@ export default function Search() {
           />
           {text ? <Ionicons name="close-circle" size={18} color={colors.muted} onPress={() => setText('')} accessibilityLabel="Clear search" /> : null}
         </View>
+        {text.trim().length >= 3 ? (
+          <View style={{ marginTop: space.sm, flexDirection: 'row' }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/ai', params: { feature: 'product_finder', q: text.trim() } })} style={styles.ask}>
+              <Ionicons name="sparkles" size={15} color={colors.white} />
+              <Text numberOfLines={1} style={styles.askText}>
+                {tr('Ask AI')}: {text.trim().slice(0, 40)}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
       {results === null ? (
         <View style={{ padding: space.lg }}>
@@ -75,4 +88,6 @@ const styles = StyleSheet.create({
   bar: { backgroundColor: colors.white, padding: space.lg, paddingTop: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   field: { height: 46, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 },
   input: { flex: 1, fontSize: 15, color: colors.ink },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  askText: { color: colors.white, fontSize: 13, fontWeight: '700', flexShrink: 1 },
 });

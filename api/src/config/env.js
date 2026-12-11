@@ -128,6 +128,26 @@ export const config = Object.freeze({
     dailyCharLimit: int('TRANSLATE_DAILY_CHAR_LIMIT', 2000000),
   },
 
+  /**
+   * AI assistant (OpenAI). The key lives only in api/.env on the server; web, admin and the app
+   * never see it. The model name is always read from OPENAI_MODEL (never hard-coded).
+   */
+  ai: {
+    apiKey: str('OPENAI_API_KEY', ''),
+    model: str('OPENAI_MODEL', ''),
+    reasoningEffort: str('OPENAI_REASONING_EFFORT', 'low'),
+    enabled: bool('AI_ENABLED', false),
+    guestDailyMessages: int('AI_GUEST_DAILY_MESSAGES', 30),
+    userDailyMessages: int('AI_USER_DAILY_MESSAGES', 100),
+    monthlyBudgetUsd: Number(str('AI_MONTHLY_BUDGET_USD', '50')) || 50,
+    logRetentionDays: int('AI_LOG_RETENTION_DAYS', 180),
+    // USD per 1M tokens, for the cost log / budget (set to the price of the model in OPENAI_MODEL)
+    priceInputPer1M: Number(str('AI_PRICE_INPUT_PER_1M', '1.25')) || 0,
+    priceCachedInputPer1M: Number(str('AI_PRICE_CACHED_INPUT_PER_1M', '0.125')) || 0,
+    priceOutputPer1M: Number(str('AI_PRICE_OUTPUT_PER_1M', '10')) || 0,
+    whatsapp: str('AI_WHATSAPP_NUMBER', '918000749595'),
+  },
+
   storage: {
     path: path.resolve(apiRoot, str('STORAGE_PATH', './storage')),
     publicPrefix: '/storage',

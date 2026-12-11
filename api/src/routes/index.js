@@ -7,6 +7,7 @@ import { health } from '../controllers/health.controller.js';
 import authRoutes from './auth.routes.js';
 import adminRoutes from './admin.routes.js';
 import webRoutes from './web.routes.js';
+import aiRoutes from './ai.routes.js';
 import * as content from '../services/content.service.js';
 import { myReferral } from '../services/referral.service.js';
 import { success } from '../utils/response.js';
@@ -24,5 +25,6 @@ router.get('/blogs/:slug', async (req, res) => success(res, await content.blogBy
 router.use('/', authRoutes);
 router.use('/admin', adminRoutes);
 router.use('/web', webRoutes);
+router.use('/ai', aiRoutes);
 
 export default router;
