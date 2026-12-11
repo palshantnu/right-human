@@ -83,9 +83,13 @@ export async function sendLoginOtp(phone: string) {
   return res;
 }
 
-/** ref_code (optional, new): a partner's referral code; the body is unchanged when there is none. */
-export async function verifyLoginOtp(mobilenumber: string, otp: string, device_token: string, ref_code?: string | null): Promise<SessionUser> {
-  const res = await post<Raw>('verifyotppost', ref_code ? { mobilenumber, otp, device_token, ref_code } : { mobilenumber, otp, device_token });
+/** ref_code / visitor_id (optional, new): partner referral; the body is the old one when there is none. */
+export async function verifyLoginOtp(mobilenumber: string, otp: string, device_token: string, ref_code?: string | null, visitor_id?: string | null): Promise<SessionUser> {
+  const res = await post<Raw>('verifyotppost', {
+    mobilenumber, otp, device_token,
+    ...(ref_code ? { ref_code } : {}),
+    ...(visitor_id ? { visitor_id } : {}),
+  });
   if (res?.message !== 'Login successful.' || !res.user) throw new ApiError(res?.message ?? 'Invalid OTP');
   return normalizeUser(res.user);
 }
@@ -462,6 +466,12 @@ export type ReferralData = {
 export async function getMyReferral(userId: number | string): Promise<ReferralData | null> {
   const res = await get<Raw>(`app/referral/${enc(uid(userId))}`);
   return (res?.data ?? null) as ReferralData | null;
+}
+
+/** A partner link / install referrer / typed code: counts the visit on the server. Throws when the code is not valid. */
+export async function recordRefVisit(code: string, visitor_id: string, source: 'app' | 'install' | 'manual'): Promise<{ partner_name: string; attribution_days: number }> {
+  const res = await post<Raw>('web/referral/visit', { code, visitor_id, source });
+  return res.data as { partner_name: string; attribution_days: number };
 }
 
 /** Who shared a /r/{code} link: { valid, partner_name } */

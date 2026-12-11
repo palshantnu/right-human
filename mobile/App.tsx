@@ -1,5 +1,6 @@
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { InstallReferrer } from './src/components/InstallReferrer';
 import { LoginGate } from './src/components/LoginGate';
 import { PushListener } from './src/components/PushListener';
 import { I18nProvider } from './src/lib/i18n';
@@ -16,6 +17,7 @@ export default function App() {
         <RootNavigator />
         <PushListener />
         <LoginGate />
+        <InstallReferrer />
       </StoreProvider>
       </I18nProvider>
     </SafeAreaProvider>

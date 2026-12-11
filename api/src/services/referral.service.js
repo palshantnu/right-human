@@ -301,25 +301,158 @@ export async function refInfo(refCode) {
   return { valid: true, partner_name: String(p.name).split(' ')[0] };
 }
 
+// ── tracking: anonymous visits, attribution window, first-touch ─────────────
+
+const VISITOR = /^[A-Za-z0-9_-]{8,64}$/;
+const SOURCES = new Set(['web', 'app', 'install', 'manual']);
+const DEFAULT_DAYS = 30;
+
+export async function getSettings() {
+  const rows = await select('select name, value from referral_settings');
+  const map = Object.fromEntries(rows.map((r) => [r.name, r.value]));
+  const days = Number(map.attribution_days);
+  return { attribution_days: Number.isInteger(days) && days > 0 ? days : DEFAULT_DAYS };
+}
+
+export async function saveSettings(who, body) {
+  if (!isManager(who)) throw forbidden('Only the admin or a manager can change referral settings.');
+  const days = Number(body?.attribution_days);
+  if (!Number.isInteger(days) || days < 1 || days > 365) throw new ValidationError({ attribution_days: ['Enter a number of days between 1 and 365.'] });
+  await select(
+    'insert into referral_settings (name, value, updated_at) values (?, ?, ?) on duplicate key update value = values(value), updated_at = values(updated_at)',
+    ['attribution_days', String(days), now()],
+  );
+  return { message: `Referrals are now remembered for ${days} days` };
+}
+
+const ipHash = (ip) => (ip ? crypto.createHash('sha256').update(`rh:${ip}`).digest('hex') : null);
+
 /**
- * Called after a successful OTP login with the ref code the customer arrived with.
- * Links only customers who are not linked yet, have no orders yet and are not the partner themselves.
- * Never throws (login must not fail because of a referral).
+ * A visitor opened a partner link (or the app read the code from the Play Store install, or the customer typed a
+ * code). One row per visitor + partner; repeat opens add to `hits`. Returns what the page needs to greet them.
  */
-export async function attribute(userId, refCode, source = 'web') {
+export async function recordVisit({ code, visitorId, source, ip, userAgent }) {
+  const codeStr = String(code ?? '').trim().toUpperCase();
+  const p = /^[A-Z0-9]{4,32}$/.test(codeStr) ? await first('select id, name from referral_partners where ref_code = ? and status = 1', [codeStr]) : null;
+  if (!p) throw new AppError('This referral link is not valid.', 404);
+  const { attribution_days } = await getSettings();
+  const out = { valid: true, partner_name: String(p.name).split(' ')[0], attribution_days };
+  if (!VISITOR.test(String(visitorId ?? ''))) return out; // old clients: greet only
+  const ts = now();
+  await select(
+    `insert into referral_visits (visitor_id, partner_id, source, hits, ip_hash, user_agent, first_seen, last_seen)
+     values (?, ?, ?, 1, ?, ?, ?, ?)
+     on duplicate key update hits = hits + 1, last_seen = values(last_seen), ip_hash = values(ip_hash), user_agent = values(user_agent)`,
+    [visitorId, p.id, SOURCES.has(source) ? source : 'web', ipHash(ip), String(userAgent ?? '').slice(0, 255) || null, ts, ts],
+  );
+  return out;
+}
+
+/**
+ * Called after a successful OTP login. Picks the partner for a NEW customer:
+ *   1. first-touch: the earliest partner link this visitor opened within the attribution window
+ *   2. else the code sent with the login (saved link / Play Store install / typed partner code)
+ * The latest link opened is kept as last-touch, for reports only. Links only customers who are not linked yet,
+ * have no orders yet and are not partners themselves. Never throws (login must not fail because of a referral).
+ */
+export async function attribute(userId, refCode, source = 'web', visitorId = null) {
   try {
+    if (!userId) return false;
+    const vid = VISITOR.test(String(visitorId ?? '')) ? String(visitorId) : null;
     const codeStr = String(refCode ?? '').trim().toUpperCase();
-    if (!userId || !/^[A-Z0-9]{4,32}$/.test(codeStr)) return false;
-    const p = await first('select id, user_id from referral_partners where ref_code = ? and status = 1', [codeStr]);
-    if (!p || Number(p.user_id) === Number(userId)) return false;
+    // remember who this visitor is, even when they cannot be linked (reports: registered)
+    if (vid) await update('referral_visits', { user_id: userId }, 'visitor_id = ? and user_id is null', [vid]);
+
     if (await first('select id from referral_users where user_id = ?', [userId])) return false;
     if (await first('select id from orders where user_id = ?', [userId])) return false;
     if (await first('select id from referral_partners where user_id = ? and status in (1, 3)', [userId])) return false; // partners can't be referred
-    await insert('referral_users', { user_id: userId, partner_id: p.id, source: source === 'app' ? 'app' : 'web', joined_at: now() });
+
+    const { attribution_days } = await getSettings();
+    const since = now(-attribution_days * 1440);
+    const visits = vid
+      ? await select(
+          `select v.id, v.partner_id, v.source, v.first_seen, v.last_seen from referral_visits v
+           join referral_partners p on p.id = v.partner_id and p.status = 1 and (p.user_id is null or p.user_id <> ?)
+           where v.visitor_id = ? and v.first_seen >= ? order by v.first_seen asc, v.id asc`,
+          [userId, vid, since],
+        )
+      : [];
+    let partnerId = null;
+    let visitId = null;
+    let via = 'link';
+    if (visits.length) {
+      partnerId = visits[0].partner_id;
+      visitId = visits[0].id;
+      via = visits[0].source === 'install' ? 'install' : visits[0].source === 'manual' ? 'manual' : 'link';
+    } else if (/^[A-Z0-9]{4,32}$/.test(codeStr)) {
+      const p = await first('select id, user_id from referral_partners where ref_code = ? and status = 1', [codeStr]);
+      if (p && Number(p.user_id) !== Number(userId)) partnerId = p.id;
+      if (source === 'manual') via = 'manual';
+    }
+    if (!partnerId) return false;
+    // last-touch: latest link opened (same second → the later row)
+    const last = visits.length ? [...visits].sort((a, b) => String(b.last_seen).localeCompare(String(a.last_seen)) || b.id - a.id)[0].partner_id : partnerId;
+    await insert('referral_users', {
+      user_id: userId, partner_id: partnerId, source: source === 'web' ? 'web' : 'app', via, visit_id: visitId, last_partner_id: last, joined_at: now(),
+    });
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * Admin report per partner for a date range (by first visit / join date):
+ * clicks, unique visitors, registered, pending (inside the window, not logged in yet), expired, conversion,
+ * customers joined, orders, sales and commission. Staff see only their own partners.
+ */
+export async function report(who, query = {}) {
+  await syncCommissions();
+  const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : null);
+  const to = day(query.to) ?? now().slice(0, 10);
+  const from = day(query.from) ?? now(-29 * 1440).slice(0, 10);
+  const { attribution_days } = await getSettings();
+  const cutoff = now(-attribution_days * 1440);
+  const range = [`${from} 00:00:00`, `${to} 23:59:59`];
+  const scope = isManager(who) ? '' : 'and p.staff_id = ?';
+  const scopeArgs = isManager(who) ? [] : [who.userId];
+  const rows = await select(
+    `select p.id, p.name, p.phone, p.ref_code, p.status, p.commission_percent, s.name as staff_name,
+       (select coalesce(sum(v.hits),0) from referral_visits v where v.partner_id = p.id and v.first_seen between ? and ?) as clicks,
+       (select count(*) from referral_visits v where v.partner_id = p.id and v.first_seen between ? and ?) as visitors,
+       (select count(*) from referral_visits v where v.partner_id = p.id and v.first_seen between ? and ? and v.user_id is not null) as registered,
+       (select count(*) from referral_visits v where v.partner_id = p.id and v.first_seen between ? and ? and v.user_id is null and v.first_seen >= ?) as pending,
+       (select count(*) from referral_visits v where v.partner_id = p.id and v.first_seen between ? and ? and v.user_id is null and v.first_seen < ?) as expired,
+       (select count(*) from referral_users ru where ru.partner_id = p.id and ru.joined_at between ? and ?) as joined,
+       (select count(*) from referral_users ru where ru.last_partner_id = p.id and ru.partner_id <> p.id and ru.joined_at between ? and ?) as lost_to_first_touch,
+       (select count(*) from referral_commissions c where c.partner_id = p.id and c.status <> 2 and c.created_at between ? and ?) as orders,
+       (select coalesce(sum(c.order_amount),0) from referral_commissions c where c.partner_id = p.id and c.status <> 2 and c.created_at between ? and ?) as sales,
+       (select coalesce(sum(c.amount),0) from referral_commissions c where c.partner_id = p.id and c.status = 0 and c.created_at between ? and ?) as c_pending,
+       (select coalesce(sum(c.amount),0) from referral_commissions c where c.partner_id = p.id and c.status = 1 and c.created_at between ? and ?) as c_earned,
+       (select coalesce(sum(c.amount),0) from referral_commissions c where c.partner_id = p.id and c.status = 3 and c.created_at between ? and ?) as c_paid
+     from referral_partners p left join users s on s.id = p.staff_id
+     where p.status in (1, 3) ${scope} order by p.id desc`,
+    [...range, ...range, ...range, ...range, cutoff, ...range, cutoff, ...range, ...range, ...range, ...range, ...range, ...range, ...range, ...scopeArgs],
+  );
+  const partners = rows.map((r) => {
+    const n = (k) => Number(r[k] ?? 0);
+    return {
+      id: r.id, name: r.name, phone: r.phone, ref_code: r.ref_code, status: r.status, staff_name: r.staff_name,
+      commission_percent: r.commission_percent === null ? null : Number(r.commission_percent),
+      clicks: n('clicks'), visitors: n('visitors'), registered: n('registered'), pending: n('pending'), expired: n('expired'),
+      conversion: n('visitors') ? Math.round((n('registered') / n('visitors')) * 1000) / 10 : 0,
+      joined: n('joined'), lost_to_first_touch: n('lost_to_first_touch'), orders: n('orders'),
+      sales: money(r.sales), commission: { pending: money(r.c_pending), earned: money(r.c_earned), paid: money(r.c_paid) },
+    };
+  });
+  const sum = (k) => partners.reduce((a, p) => a + p[k], 0);
+  const totals = {
+    clicks: sum('clicks'), visitors: sum('visitors'), registered: sum('registered'), pending: sum('pending'), expired: sum('expired'),
+    joined: sum('joined'), orders: sum('orders'), sales: money(sum('sales')),
+    commission: ['pending', 'earned', 'paid'].reduce((o, k) => ({ ...o, [k]: money(partners.reduce((a, p) => a + p.commission[k], 0)) }), {}),
+  };
+  totals.conversion = totals.visitors ? Math.round((totals.registered / totals.visitors) * 1000) / 10 : 0;
+  return { from, to, attribution_days, totals, partners };
 }
 
 /** Creates / updates commission rows from the orders of referred customers. Cheap: referred customers only. */

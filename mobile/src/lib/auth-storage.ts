@@ -8,6 +8,8 @@ const DEVICE_KEY = 'rh_device';
 const STAFF_KEY = 'rh_staff';
 const REF_KEY = 'rh_ref';
 const REF_DAYS = 30;
+const VID_KEY = 'rh_vid';
+const IR_KEY = 'rh_install_ref_done';
 
 const getItem = (k: string) => AsyncStorage.getItem(k);
 const setItem = (k: string, v: string) => AsyncStorage.setItem(k, v);
@@ -44,17 +46,33 @@ export const authStorage = {
   getStaff: () => getItem(STAFF_KEY),
   setStaff: (id: string) => (/^\d{1,11}$/.test(id) ? setItem(STAFF_KEY, id) : Promise.resolve()),
 
-  /** Partner referral code from a /r/{code} link; sent once as ref_code at login, kept 30 days. */
+  /** Partner code from a /r/{code} link or the Play Store install; sent as ref_code at login (attribution window). */
   async getRef(): Promise<string | null> {
     try {
       const raw = await getItem(REF_KEY);
-      const v = raw ? (JSON.parse(raw) as { code: string; at: number }) : null;
-      if (!v || Date.now() - v.at > REF_DAYS * 86400000) return null;
+      const v = raw ? (JSON.parse(raw) as { code: string; at: number; days?: number }) : null;
+      if (!v || Date.now() - v.at > (v.days ?? REF_DAYS) * 86400000) return null;
       return v.code;
     } catch {
       return null;
     }
   },
-  setRef: (code: string) => (/^[A-Za-z0-9]{4,32}$/.test(code) ? setItem(REF_KEY, JSON.stringify({ code, at: Date.now() })) : Promise.resolve()),
+  /** First-touch: a code that is still valid is not replaced by a later one (the server decides finally). */
+  async setRef(code: string, days = REF_DAYS) {
+    if (!/^[A-Za-z0-9]{4,32}$/.test(code)) return;
+    const cur = await authStorage.getRef();
+    if (cur && cur !== code.toUpperCase()) return;
+    await setItem(REF_KEY, JSON.stringify({ code: code.toUpperCase(), at: Date.now(), days }));
+  },
+  /** Random id for this install (no personal data): lets the server remember partner-link visits before login. */
+  async visitorId(): Promise<string> {
+    const existing = await getItem(VID_KEY);
+    if (existing) return existing;
+    const id = `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 8)}`;
+    await setItem(VID_KEY, id);
+    return id;
+  },
+  installReferrerDone: async () => (await getItem(IR_KEY)) === '1',
+  markInstallReferrerDone: () => setItem(IR_KEY, '1'),
   clearRef: () => delItem(REF_KEY),
 };

@@ -4,13 +4,17 @@ import { useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useStore } from '@/components/providers/StoreProvider';
 import { brand } from '@/data/site';
-import { referralStore } from '@/lib/referral-client';
+import { recordVisit, referralStore } from '@/lib/referral-client';
 
 /** Saves the partner code, then lets the visitor shop or get the app. The code is used at their first login. */
 export function RefLanding({ code, partner }: { code: string; partner: string | null }) {
   const { loggedIn, ready } = useStore();
   useEffect(() => {
-    if (partner) referralStore.set(code);
+    if (!partner) return;
+    // counts the click on the server and remembers this visitor for the admin's attribution window
+    recordVisit(code)
+      .then((r) => referralStore.set(code, r.attribution_days))
+      .catch(() => referralStore.set(code));
   }, [code, partner]);
 
   // Play Store passes "referrer" to the app on first install

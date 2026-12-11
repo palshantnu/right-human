@@ -33,6 +33,9 @@ router.get('/dashboard', async (req, res) => success(res, await dashboardV2(who(
 // Bell: admin activity + new orders / tickets / customers / reviews
 router.get('/activities', async (req, res) => success(res, await feed(who(req), { limit: req.query.limit })));
 // Referral program (staff see their own invites / partners; approve, % and payouts: admin & manager)
+router.get('/referrals/settings', async (_req, res) => success(res, await referral.getSettings()));
+router.put('/referrals/settings', async (req, res) => success(res, await referral.getSettings(), (await referral.saveSettings(who(req), req.body)).message));
+router.get('/referrals/report', async (req, res) => success(res, await referral.report(who(req), req.query)));
 router.get('/referrals/users', async (req, res) => success(res, await referral.searchUsers(req.query.q)));
 router.get('/referrals/invites', async (req, res) => success(res, await referral.listInvites(who(req))));
 router.post('/referrals/invites', async (req, res) => success(res, await referral.createInvite(who(req), req.body), 'Invite link created'));

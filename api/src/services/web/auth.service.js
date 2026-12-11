@@ -27,7 +27,7 @@ export async function sendOtp(mobile) {
   return { sent: true };
 }
 
-export async function verifyOtp(mobile, otp, refCode = null) {
+export async function verifyOtp(mobile, otp, refCode = null, visitorId = null) {
   const record = await first(
     'select * from `otp` where `mobile` = ? and `otp` = ? and `status` = 1 and `updated_at` >= ?',
     [mobile, otp, now(-OTP_TTL_MINUTES)],
@@ -44,7 +44,7 @@ export async function verifyOtp(mobile, otp, refCode = null) {
     throw new AppError('Your account has been deactivated.', 403);
   }
   // came from a partner's referral link → link this new customer to the partner (never blocks login)
-  if (refCode) await attribute(user.id, refCode, 'web');
+  if (refCode || visitorId) await attribute(user.id, refCode, 'web', visitorId);
   const { token, expiresIn } = signAccessToken(user);
   return { token, token_type: 'Bearer', expires_in: expiresIn, user: { id: user.id, name: user.name, email: user.email, phone: user.phone } };
 }

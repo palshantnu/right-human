@@ -16,14 +16,16 @@ export default function Ref() {
 
   useEffect(() => {
     if (!code) return;
-    api
-      .getRefInfo(code)
+    authStorage
+      .visitorId()
+      .then((vid) => api.recordRefVisit(code, vid, 'app'))
       .then((r) => {
-        if (!r.valid) return;
         setPartner(r.partner_name ?? '');
-        authStorage.setRef(code);
+        authStorage.setRef(code, r.attribution_days);
       })
-      .catch(() => authStorage.setRef(code)); // offline: keep the code, the server checks it at login
+      .catch((e) => {
+        if (!(e instanceof api.ApiError) || e.status === 0) authStorage.setRef(code); // offline: keep it, the server checks at login
+      });
   }, [code]);
 
   return (

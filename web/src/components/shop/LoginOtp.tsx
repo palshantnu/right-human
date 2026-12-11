@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { TextField } from '@/components/forms/FormField';
 import { useStore } from '@/components/providers/StoreProvider';
 import { Button } from '@/components/ui/Button';
-import { referralStore } from '@/lib/referral-client';
+import { recordVisit, referralStore, visitorId } from '@/lib/referral-client';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { ApiEnvelope } from '@/types/api';
 
@@ -24,6 +24,8 @@ export function LoginOtp({ onSuccess }: { onSuccess?: () => void } = {}) {
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showCode, setShowCode] = useState(false);
+  const [partnerCode, setPartnerCode] = useState('');
 
   const redirectTo = (() => {
     const r = params.get('redirect');
@@ -51,8 +53,21 @@ export function LoginOtp({ onSuccess }: { onSuccess?: () => void } = {}) {
     if (!/^[0-9]{6}$/.test(otp)) return setError('Enter the 6 digit OTP.');
     setBusy(true);
     try {
-      // ref_code: partner link the visitor came from (/r/{code}); the API links only new customers
-      const res = await apiFetch<ApiEnvelope<VerifyResponse>>('/api/web/auth/verify-otp', { method: 'POST', body: { mobile, otp, ref_code: referralStore.get() } });
+      // typed partner code: recorded as a visit (a partner link opened earlier still wins: first-touch)
+      const typed = partnerCode.trim().toUpperCase();
+      if (typed) {
+        try {
+          await recordVisit(typed, 'manual');
+        } catch {
+          setBusy(false);
+          return setError('This partner code is not valid. Check it or leave it empty.');
+        }
+      }
+      // ref_code + visitor_id: partner link(s) this browser opened; the API links only new customers
+      const res = await apiFetch<ApiEnvelope<VerifyResponse>>('/api/web/auth/verify-otp', {
+        method: 'POST',
+        body: { mobile, otp, ref_code: referralStore.get() ?? (typed || null), visitor_id: visitorId() },
+      });
       referralStore.clear();
       login(res.data.token, res.data.user);
       if (onSuccess) onSuccess();
@@ -80,6 +95,13 @@ export function LoginOtp({ onSuccess }: { onSuccess?: () => void } = {}) {
         </button>
       </p>
       <TextField label="OTP" name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} error={error ?? undefined} />
+      {showCode ? (
+        <TextField label="Partner code (optional)" name="partner_code" autoComplete="off" maxLength={32} value={partnerCode} onChange={(e) => setPartnerCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} />
+      ) : (
+        <button type="button" className="text-small font-semibold text-primary-700 hover:underline" onClick={() => setShowCode(true)}>
+          Have a partner code?
+        </button>
+      )}
       <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy}>
         {busy ? 'Verifying…' : 'Verify & continue'}
       </Button>

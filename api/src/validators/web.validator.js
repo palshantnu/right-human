@@ -11,6 +11,7 @@ export const verifyOtpSchema = {
     otp: z.string().regex(/^[0-9]{6}$/, { error: 'Enter the 6 digit OTP.' }),
     // referral code the customer arrived with (/r/{code}); optional
     ref_code: z.string().max(32).optional().nullable(),
+    visitor_id: z.string().max(64).optional().nullable(),
   }),
 };
 

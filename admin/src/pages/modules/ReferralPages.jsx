@@ -206,6 +206,7 @@ export default function Referrals() {
         {[
           ['partners', `Partners & requests${waiting ? ` (${waiting} waiting)` : ''}`],
           ['invites', 'Invite links'],
+          ['reports', 'Reports'],
         ].map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 text-sm font-medium ${tab === k ? 'bg-brand-600 text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>
             {l}
@@ -223,8 +224,10 @@ export default function Referrals() {
       </div>
       {tab === 'partners' ? (
         <Table columns={partnerCols} rows={partners} loading={loading} emptyMessage="No partner requests yet. Create an invite link and share it." />
-      ) : (
+      ) : tab === 'invites' ? (
         <Table columns={inviteCols} rows={invites} loading={loading} emptyMessage="No invite links yet." />
+      ) : (
+        <ReferralReports canManage={canManage} />
       )}
 
       <Modal open={Boolean(newInvite)} onClose={() => setNewInvite(null)} title="Invite link ready">
@@ -588,5 +591,180 @@ function CreateInviteModal({ open, onClose, onCreated }) {
         </div>
       </form>
     </Modal>
+  );
+}
+
+const isoDay = (d) => d.toISOString().slice(0, 10);
+const daysAgo = (n) => isoDay(new Date(Date.now() - n * 86400000));
+
+/** Clicks → visitors → registered → orders, per partner, with the attribution window setting. */
+function ReferralReports({ canManage }) {
+  const toast = useToast();
+  const [from, setFrom] = useState(daysAgo(29));
+  const [to, setTo] = useState(isoDay(new Date()));
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [days, setDays] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    modApi
+      .get('referrals/report', { from, to })
+      .then((d) => {
+        setData(d);
+        setDays(String(d.attribution_days));
+      })
+      .catch((err) => toast.error(err.message))
+      .finally(() => setLoading(false));
+  }, [from, to, toast]);
+  useEffect(load, [load]);
+
+  async function saveDays(e) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await api.put('/api/admin/referrals/settings', { attribution_days: Number(days) });
+      toast.success(res.data.message);
+      load();
+    } catch (err) {
+      toast.error(err.errors?.attribution_days?.[0] ?? err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function csv() {
+    if (!data) return;
+    const head = ['Partner', 'Mobile', 'Code', 'Staff', 'Clicks', 'Visitors', 'Registered', 'Pending', 'Expired', 'Conversion %', 'Customers joined', 'Went to first partner', 'Orders', 'Sales', 'Commission pending', 'Commission earned', 'Commission paid'];
+    const rows = data.partners.map((p) => [p.name, p.phone, p.ref_code, p.staff_name ?? '', p.clicks, p.visitors, p.registered, p.pending, p.expired, p.conversion, p.joined, p.lost_to_first_touch, p.orders, p.sales, p.commission.pending, p.commission.earned, p.commission.paid]);
+    const text = [head, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+    a.download = `referral-report-${from}-to-${to}.csv`;
+    a.click();
+  }
+
+  const t = data?.totals;
+  const cards = t
+    ? [
+        ['Link clicks', t.clicks],
+        ['Visitors', t.visitors],
+        ['Registered', t.registered],
+        ['Pending (not registered yet)', t.pending],
+        ['Expired', t.expired],
+        ['Conversion', `${t.conversion}%`],
+        ['Orders', t.orders],
+        ['Sales', inr(t.sales)],
+        ['Commission pending', inr(t.commission.pending)],
+        ['Commission to pay', inr(t.commission.earned)],
+        ['Commission paid', inr(t.commission.paid)],
+      ]
+    : [];
+  const cols = [
+    {
+      key: 'name',
+      header: 'Partner',
+      render: (p) => (
+        <div>
+          <div className="font-medium text-slate-900">{p.name}</div>
+          <div className="text-xs text-slate-500">
+            {p.ref_code} · {p.staff_name ?? '—'}
+          </div>
+        </div>
+      ),
+    },
+    { key: 'clicks', header: 'Clicks', className: 'text-right' },
+    { key: 'visitors', header: 'Visitors', className: 'text-right' },
+    { key: 'registered', header: 'Registered', className: 'text-right' },
+    { key: 'pending', header: 'Pending', className: 'text-right' },
+    { key: 'expired', header: 'Expired', className: 'text-right' },
+    { key: 'conversion', header: 'Conv.', className: 'text-right', render: (p) => `${p.conversion}%` },
+    {
+      key: 'joined',
+      header: 'Joined',
+      className: 'text-right',
+      render: (p) => (
+        <span title="Customers linked to this partner. 'Went to first partner': opened this link last, but another partner's link first.">
+          {p.joined}
+          {p.lost_to_first_touch ? <span className="block text-xs text-slate-500">{p.lost_to_first_touch} went to first partner</span> : null}
+        </span>
+      ),
+    },
+    { key: 'orders', header: 'Orders', className: 'text-right' },
+    { key: 'sales', header: 'Sales', render: (p) => inr(p.sales) },
+    {
+      key: 'commission',
+      header: 'Commission',
+      render: (p) => (
+        <div className="text-xs leading-5">
+          <div>
+            To pay <strong className="text-emerald-700">{inr(p.commission.earned)}</strong>
+          </div>
+          <div className="text-slate-500">
+            Waiting {inr(p.commission.pending)} · Paid {inr(p.commission.paid)}
+          </div>
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
+        <label className="text-sm font-medium text-slate-700">
+          From
+          <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <label className="text-sm font-medium text-slate-700">
+          To
+          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className={`${inputCls} mt-1`} />
+        </label>
+        <Button variant="secondary" onClick={csv} disabled={!data?.partners.length}>
+          Download CSV
+        </Button>
+        <form onSubmit={saveDays} className="ml-auto flex items-end gap-2">
+          <label className="text-sm font-medium text-slate-700">
+            Remember a referral for
+            <div className="mt-1 flex items-center gap-2">
+              <select value={['7', '15', '30', '60'].includes(days) ? days : 'custom'} disabled={!canManage} onChange={(e) => setDays(e.target.value === 'custom' ? '' : e.target.value)} className={inputCls} aria-label="Attribution window">
+                <option value="7">7 days</option>
+                <option value="15">15 days</option>
+                <option value="30">30 days</option>
+                <option value="60">60 days</option>
+                <option value="custom">Custom</option>
+              </select>
+              {!['7', '15', '30', '60'].includes(days) ? (
+                <input type="number" min="1" max="365" value={days} disabled={!canManage} onChange={(e) => setDays(e.target.value)} placeholder="days" className={`${inputCls} w-24`} aria-label="Custom days" />
+              ) : null}
+            </div>
+          </label>
+          {canManage ? (
+            <Button type="submit" loading={saving} disabled={!days}>
+              Save
+            </Button>
+          ) : null}
+        </form>
+      </div>
+      <p className="text-xs text-slate-500">
+        A visitor who opens a partner link is remembered on that phone or browser for the days above. If they open links from two partners, the first partner gets the customer (first-touch).
+        &quot;Pending&quot; = came but has not logged in yet; &quot;Expired&quot; = did not log in within the days above.
+      </p>
+      {loading && !data ? (
+        <Loader />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
+            {cards.map(([l, v]) => (
+              <div key={l} className="rounded-xl border border-slate-200 bg-white p-3">
+                <p className="text-xs text-slate-500">{l}</p>
+                <p className="text-lg font-semibold text-slate-900">{v}</p>
+              </div>
+            ))}
+          </div>
+          <Table columns={cols} rows={data?.partners ?? []} loading={loading} emptyMessage="No approved partners yet." />
+        </>
+      )}
+    </div>
   );
 }

@@ -102,7 +102,7 @@ export async function verifyOtpPost(req, res) {
     }
 
     // New app only: optional ref_code from a partner link. The response stays exactly as before.
-    if (input(req, 'ref_code')) await attribute(user.id, input(req, 'ref_code'), 'app');
+    if (input(req, 'ref_code') || input(req, 'visitor_id')) await attribute(user.id, input(req, 'ref_code'), 'app', input(req, 'visitor_id'));
 
     const model = await first('select * from `users` where `users`.`id` = ? and `users`.`deleted_at` is null', [user.id]);
     if (!model) return res.status(500).json({ status: false, message: 'User could not be authenticated.' });

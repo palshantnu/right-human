@@ -121,3 +121,13 @@ website, the app and old image URLs keep working. Requests with files are `multi
 
 Commission rows are created/updated from the orders of referred customers every time partner data is read
 (`syncCommissions`): order status 3/5 → earned, 4 → cancelled, else pending; paid rows never change.
+
+### Referral tracking (migration `005`)
+
+| Feature | Endpoints | Who |
+| --- | --- | --- |
+| Visit / click | `POST /api/web/referral/visit { code, visitor_id, source: web\|app\|install\|manual }` → `{ valid, partner_name, attribution_days }`. One `referral_visits` row per visitor + partner (`hits` = clicks); IP stored only as a hash. 30 per min per IP | public (website `/r/…`, app link, Play install referrer, typed partner code) |
+| Login | `visitor_id` (optional, new) in `POST /api/web/auth/verify-otp` and legacy `POST /api/verifyotppost` (response unchanged) | — |
+| Attribution | **First-touch**: the earliest partner link this visitor opened inside the attribution window wins; else the `ref_code` sent at login. Latest link = `referral_users.last_partner_id` (reports only). `via` = link / install / manual | — |
+| Settings | `GET /admin/referrals/settings` → `{ attribution_days }`; `PUT { attribution_days 1–365 }` (default 30) | read: any admin; change: type 1, 5 |
+| Report | `GET /admin/referrals/report?from=&to=` → totals + per partner: clicks, visitors, registered, pending (not logged in, inside window), expired, conversion %, joined, lost_to_first_touch, orders, sales, commission pending/earned/paid | any admin; staff see their own partners |

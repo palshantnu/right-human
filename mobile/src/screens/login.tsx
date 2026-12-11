@@ -7,6 +7,7 @@ import { Button, H1, Small } from '../components/ui';
 import * as api from '../lib/api';
 import { authStorage } from '../lib/auth-storage';
 import { requestPushPermission, subscribeAllUsers } from '../lib/push';
+import { useT } from '../lib/i18n';
 import { useStore } from '../store/StoreProvider';
 import { colors, radius, space } from '../theme';
 
@@ -25,11 +26,14 @@ export default function Login() {
 /** The phone → OTP form; also shown by the 1-minute login gate (components/LoginGate). */
 export function LoginForm({ onDone, title }: { onDone: () => void; title?: string }) {
   const { login, notify } = useStore();
+  const t = useT();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showCode, setShowCode] = useState(false);
+  const [partnerCode, setPartnerCode] = useState('');
 
   async function send() {
     setError(null);
@@ -52,7 +56,18 @@ export function LoginForm({ onDone, title }: { onDone: () => void; title?: strin
     if (!/^[0-9]{6}$/.test(otp)) return setError('Enter the 6 digit OTP');
     setBusy(true);
     try {
-      const user = await api.verifyLoginOtp(phone, otp, await authStorage.deviceToken(), await authStorage.getRef());
+      const vid = await authStorage.visitorId();
+      // typed partner code → recorded as a visit (a partner link opened earlier still wins: first-touch)
+      const typed = partnerCode.trim().toUpperCase();
+      if (typed) {
+        try {
+          await api.recordRefVisit(typed, vid, 'manual');
+        } catch {
+          setBusy(false);
+          return setError('This partner code is not valid. Check it or leave it empty.');
+        }
+      }
+      const user = await api.verifyLoginOtp(phone, otp, await authStorage.deviceToken(), (await authStorage.getRef()) ?? (typed || null), vid);
       authStorage.clearRef();
       const profile = await api.getProfile(user.user_id).catch(() => null);
       await login({ ...user, ...(profile ?? {}), user_id: user.user_id });
@@ -109,6 +124,24 @@ export function LoginForm({ onDone, title }: { onDone: () => void; title?: strin
           />
         )}
 
+        {step === 'otp' ? (
+          showCode ? (
+            <TextInput
+              value={partnerCode}
+              onChangeText={(v) => setPartnerCode(v.replace(/[^A-Za-z0-9]/g, '').toUpperCase())}
+              autoCapitalize="characters"
+              maxLength={32}
+              placeholder="Partner code (optional)"
+              placeholderTextColor={colors.muted}
+              accessibilityLabel="Partner code (optional)"
+              style={styles.code}
+            />
+          ) : (
+            <Pressable onPress={() => setShowCode(true)} hitSlop={8} style={{ marginTop: space.md }}>
+              <Text style={styles.link}>{t('Have a partner code?')}</Text>
+            </Pressable>
+          )
+        ) : null}
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
         <Button title={step === 'phone' ? 'Send OTP' : 'Verify & continue'} size="lg" loading={busy} onPress={step === 'phone' ? send : verify} style={{ marginTop: space.xl }} />
         {step === 'otp' ? (
@@ -131,6 +164,7 @@ const styles = StyleSheet.create({
   phoneInput: { flex: 1, fontSize: 18, color: colors.ink, letterSpacing: 1 },
   otp: { marginTop: space.xl, height: 58, borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.md, fontSize: 26, letterSpacing: 12, textAlign: 'center', color: colors.ink, fontWeight: '700' },
   error: { color: colors.danger, marginTop: space.md, fontSize: 13 },
+  code: { marginTop: space.md, height: 48, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 16, color: colors.ink, letterSpacing: 1 },
   links: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.lg },
   link: { color: colors.primary, fontWeight: '700' },
 });

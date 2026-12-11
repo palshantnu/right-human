@@ -25,7 +25,7 @@ export const states = async (_req, res) => success(res, await catalog.states());
 
 // ── auth ───────────────────────────────────────────────────────────────────
 export const sendOtp = async (req, res) => success(res, await auth.sendOtp(v(req).body.mobile), 'OTP sent successfully.');
-export const verifyOtp = async (req, res) => success(res, await auth.verifyOtp(v(req).body.mobile, v(req).body.otp, v(req).body.ref_code), 'Login successful.');
+export const verifyOtp = async (req, res) => success(res, await auth.verifyOtp(v(req).body.mobile, v(req).body.otp, v(req).body.ref_code, v(req).body.visitor_id), 'Login successful.');
 
 // ── cart & wishlist ────────────────────────────────────────────────────────
 export const getCart = async (req, res) => success(res, await cart.getCart(uid(req)));

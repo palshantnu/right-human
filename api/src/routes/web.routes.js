@@ -66,6 +66,11 @@ router.post('/translate', translateLimiter, async (req, res) => {
   }
   return success(res, await translateTexts(texts, lang, { html: format === 'html' }));
 });
+// Partner link opened by an anonymous visitor (web or app): counts the click and remembers the visitor
+const visitLimiter = rateLimit({ windowMs: 60_000, limit: 30, keyGenerator: (req) => ipKeyGenerator(req.ip), handler: (_req, res) => res.status(429).json({ message: 'Too many requests. Please try again later.' }) });
+router.post('/referral/visit', visitLimiter, async (req, res) =>
+  success(res, await referral.recordVisit({ code: req.body?.code, visitorId: req.body?.visitor_id, source: req.body?.source, ip: req.ip, userAgent: req.get('user-agent') })),
+);
 router.get('/referral/code/:code', async (req, res) => success(res, await referral.refInfo(req.params.code)));
 // Ratings & reviews (shown ones only); customers send theirs below, after login
 router.get('/products/:productId/reviews', async (req, res) => success(res, await content.productReviews(Number(req.params.productId) || 0)));
