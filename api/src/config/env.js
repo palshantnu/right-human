@@ -114,6 +114,13 @@ export const config = Object.freeze({
       : '',
   },
 
+  /**
+   * Public address of the NEW website (Next.js), used for links we create: partner invites and
+   * referral links. Staging: https://web.righthumanproduct.com. Empty = LEGACY_APP_URL (after go-live
+   * both are https://righthuman.in).
+   */
+  websiteUrl: (str('WEBSITE_URL', '') || str('LEGACY_APP_URL', 'https://righthuman.in')).replace(/\/+$/, ''),
+
   /** Website / app languages: product and page text is machine-translated (Google Cloud Translation v2) and cached in the DB. */
   translate: {
     googleApiKey: str('GOOGLE_TRANSLATE_API_KEY', ''),

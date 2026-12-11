@@ -17,7 +17,7 @@ import { AppError, ValidationError, forbidden } from '../utils/AppError.js';
 import { first, insert, select, update } from '../utils/legacy/db.js';
 import { now } from '../utils/legacy/php.js';
 
-const SITE = config.legacy.appUrl; // public website (https://righthuman.in)
+const SITE = config.websiteUrl; // new website (WEBSITE_URL; staging web.righthumanproduct.com, live righthuman.in)
 export const inviteUrl = (code) => `${SITE}/partner/join/${code}`;
 export const refUrl = (code) => `${SITE}/r/${code}`;
 const PARTNER_STATUS = { 0: 'waiting', 1: 'approved', 2: 'rejected', 3: 'paused' };
