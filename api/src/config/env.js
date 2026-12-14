@@ -129,6 +129,15 @@ export const config = Object.freeze({
   },
 
   /**
+   * Checkout. Cash on delivery and "advance now, rest on delivery" are off (owner, 14 Dec 2026):
+   * the website takes full online payment (or wallet). Set CHECKOUT_COD_ENABLED=true to bring them back.
+   * The old app's /api/*cod endpoints are not affected (the live app must keep working).
+   */
+  checkout: {
+    codEnabled: bool('CHECKOUT_COD_ENABLED', false),
+  },
+
+  /**
    * AI assistant (OpenAI). The key lives only in api/.env on the server; web, admin and the app
    * never see it. The model name is always read from OPENAI_MODEL (never hard-coded).
    */

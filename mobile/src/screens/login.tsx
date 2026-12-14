@@ -2,7 +2,7 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router, useParams } from '../navigation/router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '../components/ui';
 import * as api from '../lib/api';
 import { authStorage } from '../lib/auth-storage';
@@ -10,6 +10,7 @@ import { requestPushPermission, subscribeAllUsers } from '../lib/push';
 import { useT } from '../lib/i18n';
 import { useStore } from '../store/StoreProvider';
 import { colors, radius, space } from '../theme';
+import { useKeyboardPadding } from '../hooks/useKeyboardPadding';
 
 export default function Login() {
   const { redirect } = useParams<{ redirect?: string }>();
@@ -25,6 +26,7 @@ export default function Login() {
 
 /** The phone → OTP form; also shown by the 1-minute login gate (components/LoginGate). */
 export function LoginForm({ onDone, title }: { onDone: () => void; title?: string }) {
+  const kb = useKeyboardPadding();
   const { login, notify } = useStore();
   const t = useT();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
@@ -93,7 +95,7 @@ export function LoginForm({ onDone, title }: { onDone: () => void; title?: strin
 
   const phoneOk = /^[0-9]{10}$/.test(phone);
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View ref={kb.ref} style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: kb.padding }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" bounces={false}>
         <View style={styles.hero}>
           <View style={[styles.blob, { top: -60, right: -40, width: 180, height: 180 }]} />
@@ -226,7 +228,7 @@ export function LoginForm({ onDone, title }: { onDone: () => void; title?: strin
         </View>
         <Text style={styles.terms}>{t('By continuing you agree to our Terms & Conditions and Privacy Policy.')}</Text>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

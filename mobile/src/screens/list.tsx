@@ -9,6 +9,7 @@ import { useAsync } from '../hooks/useAsync';
 import * as api from '../lib/api';
 import { useStore } from '../store/StoreProvider';
 import { colors, space } from '../theme';
+import { WhatsAppFab } from '../components/WhatsAppFab';
 
 const TITLES: Record<api.ListKind, string> = { new: 'New arrivals', today: "Today's deals", featured: 'Featured', best: 'Best sellers' };
 type Sort = 'popular' | 'low' | 'high' | 'discount';
@@ -53,6 +54,7 @@ export default function ProductList() {
           empty={<Empty title="No products" />}
         />
       )}
+      <WhatsAppFab />
     </>
   );
 }

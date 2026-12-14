@@ -4,6 +4,7 @@ import { ProductRail } from '@/components/home/ProductRail';
 import { Icon } from '@/components/icons/Icon';
 import { WishlistButton } from '@/components/product/CardActions';
 import { ProductActions, StaffRef, StickyCtaBar } from '@/components/product/ProductActions';
+import { ShareButton } from '@/components/product/ShareButton';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ServiceBadges } from '@/components/product/ServiceBadges';
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs';
@@ -95,17 +96,15 @@ export default async function ProductPage({ params }: Props) {
         <div>
           <div className="flex items-start justify-between gap-3">
             <h1 className="text-h3 font-bold leading-snug md:text-h2">{product.name}</h1>
-            <WishlistButton variantId={variant.id} name={product.name} className="shrink-0 border border-slate-200" />
+            <div className="flex shrink-0 gap-2">
+              <ShareButton name={product.name} price={formatINR(variant.price)} image={images[0]?.src} className="border border-slate-200" />
+              <WishlistButton variantId={variant.id} name={product.name} className="shrink-0 border border-slate-200" />
+            </div>
           </div>
           {variant.name && variant.name !== product.name ? <p className="mt-2 text-small text-slate-600">{variant.name}</p> : null}
 
           <div className="mt-5 rounded-2xl border border-slate-200 p-4 md:p-5">
             <PriceTag price={variant.price} mrp={variant.mrp} size="lg" showTaxNote />
-            {product.advance_amount > 0 ? (
-              <p className="mt-3 rounded-xl bg-primary-50 px-3 py-2 text-small text-primary-800">
-                Book now by paying only <strong>{formatINR(product.advance_amount)}</strong> advance, rest on delivery.
-              </p>
-            ) : null}
             <p className="mt-3 text-small text-slate-600">
               {product.shipping_amt > 0 ? `Delivery charges: ${formatINR(product.shipping_amt)}` : 'Free delivery'}
               {product.shipping_duration ? ` · Delivered in about ${product.shipping_duration} days` : ''}

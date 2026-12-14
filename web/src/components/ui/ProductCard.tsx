@@ -34,7 +34,6 @@ export function ProductCard({ product, headingLevel = 'h3', className, priority 
         />
         <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1">
           {product.discount >= 5 ? <Badge tone="discount">{product.discount}% OFF</Badge> : null}
-          {product.advance_amount > 0 ? <Badge tone="new">Book @ ₹{product.advance_amount.toLocaleString('en-IN')}</Badge> : null}
         </div>
         <WishlistButton variantId={product.variant_id} name={product.name} className="absolute top-2 right-2 z-10" />
       </div>

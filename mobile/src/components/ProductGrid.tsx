@@ -24,8 +24,8 @@ export function ProductGrid({ products, header, empty, refreshing, onRefresh }: 
       )}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
-      columnWrapperStyle={{ marginBottom: space.md }}
-      contentContainerStyle={{ padding: space.lg, paddingBottom: 40, flexGrow: 1 }}
+      columnWrapperStyle={{ marginBottom: space.sm }}
+      contentContainerStyle={{ padding: space.sm, paddingBottom: 40, flexGrow: 1 }}
       style={{ backgroundColor: colors.surface }}
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} /> : undefined}
     />

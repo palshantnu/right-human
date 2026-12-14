@@ -496,3 +496,13 @@ export async function applyPartner(code: string, body: { name: string; phone: st
   const res = await postNew<Raw>(`web/referral/invite/${enc(code)}`, body);
   return String(res?.message ?? 'Request sent');
 }
+
+/** Pincode → city + state (India Post data through the new API). Null when it cannot be looked up. */
+export async function lookupPincode(pin: string): Promise<{ found: boolean; city: string | null; state: string | null; areas: string[] } | null> {
+  try {
+    const r = await getNew<{ data?: { found: boolean; city: string | null; state: string | null; areas: string[] } }>(`/web/pincode/${pin}`);
+    return r?.data ?? null;
+  } catch {
+    return null;
+  }
+}

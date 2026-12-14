@@ -4,6 +4,7 @@ import { ProductGrid } from '../components/ProductGrid';
 import { Empty, ErrorState, Loading } from '../components/ui';
 import { useAsync } from '../hooks/useAsync';
 import * as api from '../lib/api';
+import { WhatsAppFab } from '../components/WhatsAppFab';
 
 /** Products of one business (Allproduct/{section_slug}) */
 export default function SectionProducts() {
@@ -20,6 +21,7 @@ export default function SectionProducts() {
           empty={<Empty title="No products yet" text="New machines for this business are coming soon. Ask us on WhatsApp." />}
         />
       )}
+      <WhatsAppFab />
     </>
   );
 }

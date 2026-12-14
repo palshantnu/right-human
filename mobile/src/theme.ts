@@ -16,12 +16,19 @@ export const colors = {
   text: '#3f3632',
   muted: '#6b625d',
   line: '#ece6e2',
-  surface: '#faf7f5',
-  surfaceStrong: '#f1ebe7',
+  surface: '#f2f2f5', // app background: cool light grey so white blocks stand out
+  surfaceStrong: '#e9e9ee',
+  well: '#f7f7f9', // image wells
+  header: '#c2350c', // top bar / hero blocks
+  headerDark: '#9a2a0b',
   white: '#ffffff',
   danger: '#b91c1c',
   dangerSoft: '#fef2f2',
   success: '#047857',
+  successSoft: '#e7f6ee',
+  deal: '#fff6e0', // deal-of-the-day block
+  info: '#2563eb',
+  infoSoft: '#eef4ff',
   star: '#e8a400',
   whatsapp: '#075e54',
 };
@@ -40,8 +47,17 @@ export const type = {
 
 export const shadow = {
   shadowColor: '#1d1714',
-  shadowOpacity: 0.08,
-  shadowRadius: 10,
-  shadowOffset: { width: 0, height: 3 },
+  shadowOpacity: 0.07,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
   elevation: 2,
+};
+
+/** Bigger lift for sticky bars and floating buttons */
+export const shadowUp = {
+  shadowColor: '#1d1714',
+  shadowOpacity: 0.1,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: -2 },
+  elevation: 12,
 };

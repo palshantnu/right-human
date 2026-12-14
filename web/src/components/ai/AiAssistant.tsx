@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons/Icon';
 import { cn } from '@/components/ui/cn';
-import { AI_OPEN_EVENT, aiFeedback, aiStatus, streamChat, type AiCard, type AiFeature, type AiStatus } from '@/lib/ai-client';
+import { AI_OPEN_EVENT, aiFeedback, aiStatus, streamChat, type AiCard, type AiContext, type AiFeature, type AiStatus } from '@/lib/ai-client';
 import { productImage } from '@/lib/assets';
 import { authStorage } from '@/lib/auth-client';
 import { loginUrl } from '@/lib/client-api';
@@ -59,6 +59,7 @@ const TOOL_TEXT: Record<string, string> = {
 };
 
 const CONV_KEY = 'rh_ai_conv_';
+const PRODUCT_EXAMPLES = ['Is machine ka price kitna hai?', 'Iski specifications batao', 'Is machine se kitna kama sakte hain?', 'Isme kya kya milega? Training milegi?'];
 const HIDE_ON = ['/user/login', '/partner/', '/product/checkout', '/product/Directcheckout'];
 
 /** Floating "Ask Right Human AI" button + chat panel (every page). */
@@ -75,6 +76,10 @@ export function AiAssistant() {
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messages = threads[feature] ?? [];
+  // page context: product page → that product, category page → that category (the customer can remove it)
+  const [page, setPage] = useState<(AiContext & { label: string; key: string }) | null>(null);
+  const [pageOff, setPageOff] = useState<string | null>(null);
+  const pageCtx = page && pageOff !== page.key && feature !== 'order' ? page : null;
 
   useEffect(() => {
     aiStatus().then((s) => {
@@ -82,6 +87,16 @@ export function AiAssistant() {
       if (s?.enabled) document.documentElement.dataset.ai = 'on';
     });
   }, []);
+
+  // read the page when the panel opens (the product / category name is the page's <h1>)
+  useEffect(() => {
+    if (!open) return;
+    const heading = (document.querySelector('main h1, h1')?.textContent ?? '').trim().slice(0, 80);
+    const product = pathname.match(/^\/product\/show\/(\d+)/);
+    if (product) setPage({ variant_id: Number(product[1]), label: heading || 'This product', key: pathname });
+    else if (/^\/(category|products)\/[^/]+/.test(pathname) && heading) setPage({ category: heading, label: heading, key: pathname });
+    else setPage(null);
+  }, [open, pathname]);
 
   const send = useCallback(
     async (text: string, f: AiFeature = feature) => {
@@ -96,7 +111,13 @@ export function AiAssistant() {
       setWorking('Thinking…');
       abort.current = new AbortController();
       await streamChat(
-        { feature: f, message: q, conversation_id: sessionStorage.getItem(CONV_KEY + f), lang: getLang() },
+        {
+          feature: f,
+          message: q,
+          conversation_id: sessionStorage.getItem(CONV_KEY + f),
+          lang: getLang(),
+          context: pageCtx && f !== 'order' ? { variant_id: pageCtx.variant_id, category: pageCtx.category } : null,
+        },
         {
           onMeta: (d) => sessionStorage.setItem(CONV_KEY + f, d.conversation_id),
           onStatus: (d) => setWorking(TOOL_TEXT[d.tool] ?? 'Working…'),
@@ -113,7 +134,7 @@ export function AiAssistant() {
       setBusy(false);
       setWorking(null);
     },
-    [busy, feature],
+    [busy, feature, pageCtx],
   );
 
   // other parts of the site can open the assistant (e.g. "Ask AI" in search)
@@ -232,7 +253,7 @@ export function AiAssistant() {
             </div>
             {messages.length === 0 && (
               <div className="flex flex-wrap gap-2">
-                {current.examples.map((ex) => (
+                {(pageCtx?.variant_id ? PRODUCT_EXAMPLES : current.examples).map((ex) => (
                   <button key={ex} type="button" onClick={() => send(ex)} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-left text-small text-accent-700 hover:border-primary-300">
                     {ex}
                   </button>
@@ -302,6 +323,17 @@ export function AiAssistant() {
           </div>
 
           <div className="border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            {pageCtx && (
+              <div className="mb-2 flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1.5 text-caption text-primary-800">
+                <Icon name={pageCtx.variant_id ? 'package' : 'search'} size={14} />
+                <span className="min-w-0 flex-1 truncate">
+                  Asking about: <strong className="font-semibold">{pageCtx.label}</strong>
+                </span>
+                <button type="button" onClick={() => setPageOff(pageCtx.key)} aria-label="Remove this product from the question" className="rounded p-0.5 hover:bg-primary-100">
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();

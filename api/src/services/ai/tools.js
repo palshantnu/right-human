@@ -82,6 +82,16 @@ async function searchProducts({ query = '', min_price, max_price, limit = 6 }) {
   };
 }
 
+/** Short card for the product the customer is looking at (page context), or null if it is not for sale. */
+export async function productBrief(variantId) {
+  const id = Number(variantId);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const all = await products();
+  const it = all.find((x) => x.variants.some((v) => v.id === id));
+  if (!it) return null;
+  return card({ p: it.p, v: it.variants.find((x) => x.id === id) });
+}
+
 async function getProduct({ variant_id }) {
   const all = await products();
   const it = all.find((x) => x.variants.some((v) => v.id === Number(variant_id)));
@@ -190,7 +200,7 @@ const DEFS = {
     run: (_ctx, a) => searchProducts({ ...a, min_price: a.min_price ?? undefined, max_price: a.max_price ?? undefined }),
   },
   get_product: {
-    description: 'Full details of one product: description, specifications, variants, price, advance amount, stock, link.',
+    description: 'Full details of one product: description, specifications, variants, price, stock, link.',
     parameters: { type: 'object', properties: { variant_id: { type: 'integer' } }, required: ['variant_id'], additionalProperties: false },
     run: (_ctx, a) => getProduct(a),
   },

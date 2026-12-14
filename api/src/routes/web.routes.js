@@ -9,6 +9,7 @@ import * as web from '../controllers/web/web.controller.js';
 import { authenticate } from '../middlewares/auth.js';
 import * as content from '../services/content.service.js';
 import * as referral from '../services/referral.service.js';
+import * as pincode from '../services/web/pincode.service.js';
 import { LANGUAGES, isLanguage, translateTexts } from '../services/translate.service.js';
 import { success } from '../utils/response.js';
 import { validate } from '../middlewares/validate.js';
@@ -48,6 +49,9 @@ router.get('/videos', cache(300), web.videos);
 router.get('/pages', cache(300), web.pages);
 router.get('/sitemap', cache(300), web.sitemap);
 router.get('/states', cache(3600), web.states);
+// Pincode → city + state for the address forms (website and app)
+const pincodeLimiter = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-6', legacyHeaders: false, keyGenerator: (req) => ipKeyGenerator(req.ip) });
+router.get('/pincode/:pin', pincodeLimiter, async (req, res) => success(res, await pincode.lookup(req.params.pin)));
 // Referral program: partner invite form and referral link check (public)
 const applyLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, keyGenerator: (req) => ipKeyGenerator(req.ip), handler: (_req, res) => res.status(429).json({ message: 'Too many requests. Please try again later.' }) });
 router.get('/referral/invite/:code', async (req, res) => success(res, await referral.inviteInfo(req.params.code)));
@@ -111,6 +115,7 @@ router.put('/account/profile', validate(s.profileSchema), web.updateProfile);
 router.delete('/account', web.deleteAccount);
 router.get('/account/orders', web.orders);
 router.get('/account/orders/:id', validate(s.idParam), web.orderDetail);
+router.get('/account/orders/:id/pdf', validate(s.idParam), web.orderPdf);
 router.post('/account/orders/:id/cancel', validate(s.idParam), web.cancelOrder);
 router.post('/account/withdrawals', validate(s.withdrawalSchema), web.withdraw);
 router.post('/account/coupons/:id/scratch', validate(s.idParam), web.scratch);

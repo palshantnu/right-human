@@ -8,12 +8,13 @@
 import { useRoute } from '@react-navigation/native';
 import { createNavigationContainerRef, StackActions } from '@react-navigation/native';
 
-export type TabName = 'Home' | 'Categories' | 'Videos' | 'Orders' | 'Account';
+export type TabName = 'Home' | 'Categories' | 'Videos' | 'Account';
 export type StackName =
   | 'Tabs'
   | 'Login'
   | 'Search'
   | 'Cart'
+  | 'Orders'
   | 'Checkout'
   | 'OrderSuccess'
   | 'Product'
@@ -44,7 +45,6 @@ const TABS: Record<string, TabName> = {
   '': 'Home',
   categories: 'Categories',
   videos: 'Videos',
-  orders: 'Orders',
   account: 'Account',
 };
 
@@ -53,6 +53,7 @@ const ROUTES: { path: string; name: StackName }[] = [
   { path: 'login', name: 'Login' },
   { path: 'search', name: 'Search' },
   { path: 'cart', name: 'Cart' },
+  { path: 'orders', name: 'Orders' },
   { path: 'checkout', name: 'Checkout' },
   { path: 'order-success', name: 'OrderSuccess' },
   { path: 'product/:id', name: 'Product' },

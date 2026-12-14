@@ -7,6 +7,15 @@ import type { SVGProps } from 'react';
 const paths = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  share: (
+    <>
+      <circle cx="17.5" cy="5.5" r="2.5" />
+      <circle cx="6.5" cy="12" r="2.5" />
+      <circle cx="17.5" cy="18.5" r="2.5" />
+      <path d="M8.7 10.8l6.6-3.9M8.7 13.2l6.6 3.9" />
+    </>
+  ),
+  download: <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" />,
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />

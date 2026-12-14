@@ -32,7 +32,7 @@ type Handlers = {
 
 /** Sends a question; returns a function that cancels it. */
 export function streamChat(
-  body: { feature: AiFeature; message: string; conversation_id?: string | null; lang?: string; visitor_id: string },
+  body: { feature: AiFeature; message: string; conversation_id?: string | null; lang?: string; visitor_id: string; context?: { variant_id?: number; category?: string } | null },
   h: Handlers,
   onEnd: () => void,
   token?: string | null,

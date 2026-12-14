@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AllProducts } from '@/components/home/AllProducts';
 import { AppBanner } from '@/components/home/AppBanner';
 import { BusinessTiles } from '@/components/home/BusinessTiles';
 import { FindBusinessCta } from '@/components/home/FindBusinessCta';
@@ -14,7 +15,7 @@ import { WhyAndFaq } from '@/components/home/WhyAndFaq';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { guidesPromo, heroSlides, howItWorks, starterKit, trustBadges, whyRightHuman } from '@/data/home';
 import { brand } from '@/data/site';
-import { getHome, getMenu, getPages, getProduct } from '@/lib/catalog';
+import { getHome, getMenu, getPages, getProduct, getProductList } from '@/lib/catalog';
 import { buildMetadata } from '@/lib/seo';
 import { faqJsonLd, organizationJsonLd, websiteJsonLd } from '@/lib/structured-data';
 
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [home, menu, pages, guide] = await Promise.all([getHome(), getMenu(), getPages(), getProduct(guidesPromo.variantId).catch(() => null)]);
+  const [home, menu, pages, guide, all] = await Promise.all([getHome(), getMenu(), getPages(), getProduct(guidesPromo.variantId).catch(() => null), getProductList('new-arrival')]);
   const sections = home.top_categories.length ? home.top_categories : menu.flatMap((c) => c.sections).slice(0, 12);
   const faqs = pages.faqs.slice(0, 5);
 
@@ -49,6 +50,7 @@ export default async function HomePage() {
       <VideoRail videos={home.videos} />
       <GuidesPromo promo={guidesPromo} product={guide} />
       <WhyAndFaq reasons={whyRightHuman} faqs={faqs} />
+      <AllProducts products={all?.items ?? []} />
       <AppBanner />
     </>
   );

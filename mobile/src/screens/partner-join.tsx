@@ -1,7 +1,7 @@
 /** Partner invite form in the app (same as the website's /partner/join/{code}). */
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Empty, ErrorState, Field, H2, Loading, Small } from '../components/ui';
 import { useAsync } from '../hooks/useAsync';
 import * as api from '../lib/api';
@@ -9,10 +9,12 @@ import { ApiError } from '../lib/api';
 import { useT } from '../lib/i18n';
 import { router, useParams } from '../navigation/router';
 import { colors, radius, space } from '../theme';
+import { useKeyboardPadding } from '../hooks/useKeyboardPadding';
 
 type Form = { name: string; phone: string; email: string; city: string; state: string; occupation: string; message: string };
 
 export default function PartnerJoin() {
+  const kb = useKeyboardPadding();
   const { code = '' } = useParams<{ code: string }>();
   const t = useT();
   const q = useAsync(() => api.getPartnerInvite(code), [code]);
@@ -56,7 +58,7 @@ export default function PartnerJoin() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View ref={kb.ref} style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: kb.padding }}>
       <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <Ionicons name="people" size={28} color={colors.white} />
@@ -78,7 +80,7 @@ export default function PartnerJoin() {
           <Button title="Send request" onPress={submit} loading={busy} full />
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

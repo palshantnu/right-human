@@ -22,6 +22,9 @@ export type AiCard = {
 export type AiStatus = { enabled: boolean; features: Record<AiFeature, boolean>; notice: string; whatsapp: string };
 export type AiError = { code: string; message: string; handoff?: boolean };
 
+/** Page the chat was opened from: the AI answers about that product / category first. */
+export type AiContext = { variant_id?: number; category?: string };
+
 export const AI_OPEN_EVENT = 'rh-ai-open';
 /** Open the assistant from anywhere: openAi({ feature: 'product_finder', message: 'pouch machine under 20000' }) */
 export const openAi = (detail: { feature?: AiFeature; message?: string } = {}) => window.dispatchEvent(new CustomEvent(AI_OPEN_EVENT, { detail }));
@@ -53,7 +56,7 @@ type Handlers = {
 };
 
 export async function streamChat(
-  body: { feature: AiFeature; message: string; conversation_id?: string | null; lang?: string },
+  body: { feature: AiFeature; message: string; conversation_id?: string | null; lang?: string; context?: AiContext | null },
   h: Handlers,
   signal?: AbortSignal,
 ): Promise<void> {

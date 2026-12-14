@@ -13,7 +13,7 @@ import { cn } from '@/components/ui/cn';
 import { ApiError } from '@/lib/api';
 import { productImage } from '@/lib/assets';
 import { productHref } from '@/lib/catalog';
-import { loginUrl, webApi } from '@/lib/client-api';
+import { loginUrl, webApi, webDownload } from '@/lib/client-api';
 import { formatINR } from '@/lib/format';
 import { AddressForm, type Address } from './AddressForm';
 import { ReferEarn, type ReferralData } from './ReferEarn';
@@ -25,7 +25,7 @@ type DashboardData = {
   withdrawals: { id: number; amount: string; status: number; datetime: string; bankaccountnumber: string }[];
   coupons: { id: number; coupan_code: string; coupan_type: string; coupan_value: number; minimum_order_amt_redeem: number; end_date: string; scratch_coupan: number; status: number }[];
 };
-type OrderRow = { id: number; order_number: string; product_name: string; variant_id: number; quantity: number; unit_price: number; product_img: string | null; status_label: string; cancellable: boolean; created_at: string | null; payment_type: string };
+type OrderRow = { id: number; order_number: string; product_name: string; variant_id: number; quantity: number; unit_price: number; product_img: string | null; status_label: string; cancellable: boolean; created_at: string | null; payment_type: string; pdf?: string | null };
 type Orders = { data: OrderRow[]; current_page: number; last_page: number; total: number };
 
 const TABS: { id: string; label: string; icon: IconKey }[] = [
@@ -123,6 +123,14 @@ function OrdersTab() {
     load();
   }, [load]);
 
+  async function downloadPdf(id: number) {
+    try {
+      await webDownload(`/account/orders/${id}/pdf`, 'right-human.pdf');
+    } catch (err) {
+      notify('error', (err as Error).message);
+    }
+  }
+
   async function cancel(id: number) {
     if (!window.confirm('Cancel this order?')) return;
     try {
@@ -152,6 +160,7 @@ function OrdersTab() {
                 <p className="mt-1">Qty {o.quantity} · <strong>{formatINR(o.unit_price * o.quantity)}</strong></p>
                 <div className="mt-2 flex items-center gap-3">
                   <span className={cn('rounded-md px-2 py-0.5 text-caption font-semibold', o.status_label === 'Cancelled' ? 'bg-red-50 text-red-700' : 'bg-primary-50 text-primary-800')}>{o.status_label}</span>
+                  {o.pdf ? <button type="button" onClick={() => downloadPdf(o.id)} className="text-caption font-semibold text-primary-700 hover:text-primary-900">Download PDF</button> : null}
                   {o.cancellable ? <button type="button" onClick={() => cancel(o.id)} className="text-caption font-semibold text-slate-500 hover:text-red-600">Cancel order</button> : null}
                 </div>
               </div>

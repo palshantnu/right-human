@@ -54,7 +54,7 @@ export function Checkout({ mode, variantId }: { mode: 'cart' | 'direct'; variant
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [addressId, setAddressId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
-  const [payment, setPayment] = useState<Payment>('cod');
+  const [payment, setPayment] = useState<Payment>('full');
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
@@ -236,7 +236,7 @@ export function Checkout({ mode, variantId }: { mode: 'cart' | 'direct'; variant
             <div className="flex justify-between text-primary-700"><dt>Coupon {quote.coupon.code}</dt><dd>− {formatINR(quote.coupon.discount ?? 0)}</dd></div>
           ) : null}
           <div className="flex justify-between border-t border-slate-200 pt-3 text-body font-bold text-ink"><dt>Total</dt><dd>{formatINR(quote.payable)}</dd></div>
-          {payment === 'partial' ? (
+          {payment === 'partial' && quote.options.partial ? (
             <div className="flex justify-between font-semibold text-accent-800"><dt>Pay now</dt><dd>{formatINR(quote.advance)}</dd></div>
           ) : null}
         </dl>

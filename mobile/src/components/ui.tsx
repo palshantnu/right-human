@@ -116,20 +116,42 @@ export function Badge({ label, tone = 'accent' }: { label: string; tone?: 'accen
   );
 }
 
-export function SectionHeader({ title, subtitle, action, onAction }: { title: string; subtitle?: string; action?: string; onAction?: () => void }) {
+export function SectionHeader({ title, subtitle, action, onAction, light }: { title: string; subtitle?: string; action?: string; onAction?: () => void; light?: boolean }) {
   const t = useT();
   return (
     <View style={styles.sectionHeader}>
       <View style={{ flex: 1 }}>
-        <H2>{title}</H2>
-        {subtitle ? <Small style={{ color: colors.muted, marginTop: 2 }}>{subtitle}</Small> : null}
+        <Text style={[styles.sectionTitle, light && { color: colors.white }]} accessibilityRole="header">{t(title)}</Text>
+        {subtitle ? <Small style={{ color: light ? 'rgba(255,255,255,0.85)' : colors.muted, marginTop: 2 }}>{subtitle}</Small> : null}
       </View>
       {action && onAction ? (
-        <Pressable onPress={onAction} accessibilityRole="link" hitSlop={8} style={styles.sectionAction}>
-          <Text style={styles.sectionActionText}>{t(action)}</Text>
-          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+        <Pressable onPress={onAction} accessibilityRole="link" accessibilityLabel={`${t(action)}: ${t(title)}`} hitSlop={8} style={[styles.sectionAction, light && { backgroundColor: colors.white }]}>
+          <Ionicons name="chevron-forward" size={18} color={light ? colors.primary : colors.white} />
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/** White full-width block; screens stack these on the grey background (marketplace look). */
+export function Block({ children, style, flush }: { children: ReactNode; style?: StyleProp<ViewStyle>; flush?: boolean }) {
+  return <View style={[styles.block, flush && { paddingVertical: 0 }, style]}>{children}</View>;
+}
+
+/** Small coloured pill: "45% off", "Bestseller", "In stock" */
+export function Pill({ label, tone = 'success', icon }: { label: string; tone?: 'success' | 'primary' | 'info' | 'muted' | 'dark'; icon?: IconName }) {
+  const t = useT();
+  const c = {
+    success: { bg: colors.successSoft, fg: colors.success },
+    primary: { bg: colors.primarySoft, fg: colors.primary },
+    info: { bg: colors.infoSoft, fg: colors.info },
+    muted: { bg: colors.surface, fg: colors.muted },
+    dark: { bg: colors.accent, fg: colors.white },
+  }[tone];
+  return (
+    <View style={[styles.pill, { backgroundColor: c.bg }]}>
+      {icon ? <Ionicons name={icon} size={12} color={c.fg} /> : null}
+      <Text style={[styles.pillText, { color: c.fg }]} numberOfLines={1}>{t(label)}</Text>
     </View>
   );
 }
@@ -185,21 +207,24 @@ export function Divider() {
 }
 
 const styles = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.md, borderWidth: 1.5 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: radius.sm, borderWidth: 1.5 },
   btnText: { fontWeight: '700' },
   iconBtn: { padding: 6 },
-  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: colors.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },
-  card: { backgroundColor: colors.white, borderRadius: radius.lg, padding: space.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, ...shadow },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primaryLine, backgroundColor: colors.primarySoft },
-  chipText: { color: colors.primary, fontWeight: '600', fontSize: 13 },
+  card: { backgroundColor: colors.white, borderRadius: radius.md, padding: space.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
+  chipText: { color: colors.ink, fontWeight: '600', fontSize: 13 },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   tagText: { color: colors.white, fontSize: 11, fontWeight: '800' },
-  sectionHeader: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: space.lg, marginBottom: space.md },
-  sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  sectionActionText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, marginBottom: space.md },
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: colors.ink, letterSpacing: -0.2 },
+  sectionAction: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  block: { backgroundColor: colors.white, paddingVertical: space.lg, marginTop: space.sm },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  pillText: { fontSize: 11, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
-  input: { height: 46, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 12, fontSize: 15, color: colors.ink, backgroundColor: colors.white },
+  input: { height: 48, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: 12, fontSize: 15, color: colors.ink, backgroundColor: colors.white },
   error: { color: colors.danger, fontSize: 12, marginTop: 4 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, minHeight: 280 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },

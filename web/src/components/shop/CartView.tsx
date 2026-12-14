@@ -76,7 +76,6 @@ export function CartView() {
           <div className="flex justify-between"><dt className="text-slate-600">Delivery</dt><dd>{cart.shipping ? formatINR(cart.shipping) : 'Free'}</dd></div>
           <div className="flex justify-between border-t border-slate-200 pt-3 text-body font-bold text-ink"><dt>Total</dt><dd>{formatINR(cart.total)}</dd></div>
         </dl>
-        {cart.advance > 0 ? <p className="mt-3 rounded-xl bg-primary-50 px-3 py-2 text-caption text-primary-800">Book with just {formatINR(cart.advance)} advance at checkout.</p> : null}
         <Button href="/product/checkout" variant="accent" size="lg" fullWidth className="mt-5">Proceed to checkout</Button>
       </Card>
     </div>

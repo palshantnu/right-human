@@ -47,7 +47,7 @@ export function BannerCarousel({ banners, ratio = 2.2 }: { banners: Banner[]; ra
         onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / (w + space.md)))}
         renderItem={({ item, index: i }) => (
           <Pressable onPress={() => open(item)} accessibilityRole="imagebutton" accessibilityLabel={`Offer ${i + 1}`}>
-            <AppImage uri={bannerImage(item.image)} style={{ width: w, height: w / ratio, borderRadius: radius.lg }} fit="cover" />
+            <AppImage uri={bannerImage(item.image)} style={{ width: w, height: w / ratio, borderRadius: radius.md }} fit="cover" />
           </Pressable>
         )}
       />

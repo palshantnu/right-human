@@ -29,4 +29,21 @@ export async function webUpload<T>(path: string, form: FormData): Promise<T> {
   return json.data as T;
 }
 
+/** Download a signed-in file (e.g. an order's product PDF) and save it with the server's file name. */
+export async function webDownload(path: string, fallbackName: string): Promise<void> {
+  const base = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  const res = await fetch(`${base}/api/web${path}`, { headers: { Authorization: `Bearer ${authStorage.get() ?? ''}` } });
+  if (!res.ok) {
+    const json = await res.json().catch(() => null);
+    throw new ApiError(json?.message ?? 'Download failed', res.status, json?.errors ?? {});
+  }
+  const name = /filename="?([^";]+)"?/i.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 export const loginUrl = (redirect?: string) => `/user/login${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ''}`;

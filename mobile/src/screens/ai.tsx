@@ -5,8 +5,9 @@
  */
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardPadding } from '../hooks/useKeyboardPadding';
 import { AppImage } from '../components/AppImage';
 import { Button, Chip, Small } from '../components/ui';
 import { useWhatsApp } from '../hooks/useWhatsApp';
@@ -20,6 +21,8 @@ import { router, useParams } from '../navigation/router';
 import { colors, radius, shadow, space } from '../theme';
 
 type Msg = { key: string; role: 'user' | 'assistant'; text: string; cards?: AiCard[]; id?: number; rating?: 1 | -1; error?: boolean; login?: boolean };
+
+const PRODUCT_EXAMPLES = ['Is machine ka price kitna hai?', 'Iski specifications batao', 'Is machine se kitna kama sakte hain?'];
 
 const FEATURES: { id: AiFeature; label: string; hello: string; examples: string[] }[] = [
   {
@@ -97,13 +100,14 @@ function Answer({ text }: { text: string }) {
 }
 
 export default function AiScreen() {
-  const params = useParams<{ feature?: string; q?: string }>();
+  const params = useParams<{ feature?: string; q?: string; variant_id?: string; product_name?: string }>();
   const { user } = useStore();
   const token = user?.token ?? null;
   const t = useT();
   const { lang } = useI18n();
   const wa = useWhatsApp();
   const insets = useSafeAreaInsets();
+  const kb = useKeyboardPadding();
   const [status, setStatus] = useState<AiStatus | null | undefined>(undefined);
   const [feature, setFeature] = useState<AiFeature>(params.feature === 'product_finder' || params.feature === 'order' ? params.feature : 'consultant');
   const [threads, setThreads] = useState<Record<string, Msg[]>>({});
@@ -115,12 +119,20 @@ export default function AiScreen() {
   const list = useRef<FlatList<Msg>>(null);
   const sentInitial = useRef(false);
   const messages = threads[feature] ?? [];
+  // opened from a product page: the AI answers about that product first (the customer can remove it)
+  const [pageOn, setPageOn] = useState(Boolean(params.variant_id));
+  const productCtx = pageOn && params.variant_id && feature !== 'order' ? { variant_id: Number(params.variant_id), name: params.product_name || t('This product') } : null;
   const current = FEATURES.find((f) => f.id === feature)!;
 
   useEffect(() => {
     aiStatus().then(setStatus);
     return () => cancel.current?.();
   }, []);
+
+  // keep the latest message in view when the keyboard opens
+  useEffect(() => {
+    if (kb.open) setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
+  }, [kb.open, kb.padding]);
 
   async function send(text: string, f: AiFeature = feature) {
     const q = text.trim();
@@ -133,7 +145,7 @@ export default function AiScreen() {
     setWorking(t('Thinking…'));
     const visitor_id = await authStorage.visitorId();
     cancel.current = streamChat(
-      { feature: f, message: q, conversation_id: convs[f] ?? null, lang, visitor_id },
+      { feature: f, message: q, conversation_id: convs[f] ?? null, lang, visitor_id, context: productCtx && f !== 'order' ? { variant_id: productCtx.variant_id } : null },
       {
         onMeta: (d) => setConvs((c) => ({ ...c, [f]: d.conversation_id })),
         onStatus: (d) => setWorking(t(TOOL_TEXT[d.tool] ?? 'Working…')),
@@ -180,7 +192,7 @@ export default function AiScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <View ref={kb.ref} style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: kb.padding }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm }}>
         {FEATURES.filter((f) => status.features[f.id]).map((f) => (
           <Chip key={f.id} label={f.label} active={feature === f.id} onPress={() => setFeature(f.id)} />
@@ -191,6 +203,7 @@ export default function AiScreen() {
         ref={list}
         data={messages}
         keyExtractor={(m) => m.key}
+        keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={{ padding: space.md, gap: space.md }}
         ListHeaderComponent={
@@ -207,7 +220,7 @@ export default function AiScreen() {
             </View>
             {messages.length === 0 && (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                {current.examples.map((ex) => (
+                {(productCtx ? PRODUCT_EXAMPLES : current.examples).map((ex) => (
                   <Pressable key={ex} onPress={() => send(ex)} style={styles.example}>
                     <Text style={styles.exampleText}>{ex}</Text>
                   </Pressable>
@@ -258,7 +271,18 @@ export default function AiScreen() {
         ListFooterComponent={working ? <Small style={{ color: colors.muted, marginTop: space.sm }}>{working}</Small> : undefined}
       />
 
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+      <View style={[styles.composer, { paddingBottom: kb.open ? space.sm : Math.max(insets.bottom, space.sm) }]}>
+        {productCtx ? (
+          <View style={styles.ctx}>
+            <Ionicons name="cube-outline" size={14} color={colors.primaryDark} />
+            <Text style={styles.ctxText} numberOfLines={1}>
+              {t('Asking about')}: <Text style={{ fontWeight: '800' }}>{productCtx.name}</Text>
+            </Text>
+            <Pressable onPress={() => setPageOn(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Remove this product from the question">
+              <Ionicons name="close" size={16} color={colors.primaryDark} />
+            </Pressable>
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' }}>
           <TextInput
             value={input}
@@ -281,11 +305,13 @@ export default function AiScreen() {
           </Pressable>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  ctx: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryLine, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6, marginBottom: space.sm },
+  ctxText: { flex: 1, fontSize: 12, color: colors.primaryDark },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   title: { fontSize: 16, fontWeight: '700', color: colors.ink, textAlign: 'center' },
   chips: { flexGrow: 0, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line },

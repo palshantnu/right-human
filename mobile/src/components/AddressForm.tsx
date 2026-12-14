@@ -1,5 +1,5 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { INDIAN_STATES } from '../data/states';
 import * as api from '../lib/api';
@@ -26,6 +26,27 @@ export function AddressForm({ userId, initial, onSaved, onCancel }: { userId: nu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof Form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  // 6-digit pincode → fill city and state (like the old app); the customer can still change them
+  const [pinNote, setPinNote] = useState<string | null>(null);
+  useEffect(() => {
+    const pin = form.user_pincode;
+    if (!/^[1-9][0-9]{5}$/.test(pin)) return setPinNote(null);
+    let live = true;
+    setPinNote('Finding city…');
+    api.lookupPincode(pin).then((d) => {
+      if (!live) return;
+      if (!d) return setPinNote(null);
+      if (!d.found) return setPinNote('Pincode not found. Please type the city.');
+      const norm = (x: string) => x.toLowerCase().replace(/[^a-z]/g, '');
+      const state = d.state ? INDIAN_STATES.find((st) => norm(st) === norm(d.state!)) ?? INDIAN_STATES.find((st) => norm(d.state!).includes(norm(st))) : undefined;
+      setForm((f) => ({ ...f, user_city: d.city ?? f.user_city, user_state: state ?? f.user_state }));
+      setPinNote('City and state filled from the pincode');
+    });
+    return () => {
+      live = false;
+    };
+  }, [form.user_pincode]);
 
   async function save() {
     const e: typeof errors = {};
@@ -61,6 +82,7 @@ export function AddressForm({ userId, initial, onSaved, onCancel }: { userId: nu
         <Field style={{ flex: 1 }} label="Pincode" value={form.user_pincode} onChangeText={(v) => set('user_pincode')(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} autoComplete="postal-code" error={errors.user_pincode} />
         <Field style={{ flex: 1 }} label="City" value={form.user_city} onChangeText={set('user_city')} error={errors.user_city} />
       </View>
+      {pinNote ? <Text style={styles.pinNote}>{pinNote}</Text> : null}
       <Text style={styles.label}>State</Text>
       <Pressable onPress={() => setPicker(true)} accessibilityRole="button" accessibilityLabel="Choose state" style={[styles.select, errors.user_state ? { borderColor: colors.danger } : null]}>
         <Text style={{ color: form.user_state ? colors.ink : colors.muted, fontSize: 15 }}>{form.user_state || 'Select state'}</Text>
@@ -107,6 +129,7 @@ export function addressLine(a?: Partial<LegacyAddress> | null) {
 }
 
 const styles = StyleSheet.create({
+  pinNote: { fontSize: 12, color: colors.success, marginTop: -4, marginBottom: space.md },
   label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
   select: { height: 46, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white },
   err: { color: colors.danger, fontSize: 12, marginTop: 4 },

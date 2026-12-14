@@ -68,6 +68,7 @@ router.post('/chat', chatLimiter, hourLimiter, optionalAuth, async (req, res) =>
         ip: req.ip,
         channel: body.channel,
         lang: body.lang,
+        context: body.context, // optional { variant_id } or { category } of the page the chat was opened from
       },
       emit,
       abort.signal,

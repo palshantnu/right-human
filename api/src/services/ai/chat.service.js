@@ -65,7 +65,7 @@ function pickCards(found, text) {
 /**
  * @param emit (event, data) => void — SSE writer: meta, status, delta, cards, done, error
  */
-export async function chat({ feature = 'consultant', message, conversationId, user, visitorId, ip, channel = 'web', lang }, emit, signal) {
+export async function chat({ feature = 'consultant', message, conversationId, user, visitorId, ip, channel = 'web', lang, context }, emit, signal) {
   if (!isFeature(feature)) throw new ValidationError({ feature: ['Unknown feature'] });
   const text = String(message ?? '').trim();
   if (!text) throw new ValidationError({ message: ['Type a question'] });
@@ -114,6 +114,14 @@ export async function chat({ feature = 'consultant', message, conversationId, us
   const masked = maskPii(text);
   await insert('ai_messages', { conversation_id: conv.id, role: 'user', content: masked, created_at: now() });
 
+  // page the chat was opened from (optional): product page → that product, category page → its name
+  let page = null;
+  if (context && typeof context === 'object') {
+    const product = context.variant_id ? await tools.productBrief(context.variant_id) : null;
+    if (product) page = { product };
+    else if (typeof context.category === 'string' && context.category.trim()) page = { category: maskPii(context.category.trim()).slice(0, 80).replace(/["\n]/g, ' ') };
+  }
+
   const ctx = { userId, feature };
   const totals = { input_tokens: 0, cached_tokens: 0, output_tokens: 0, reasoning_tokens: 0 };
   const used = new Set();
@@ -128,7 +136,7 @@ export async function chat({ feature = 'consultant', message, conversationId, us
       const stream = await openai().responses.create(
         {
           model: config.ai.model,
-          instructions: instructions(feature, { lang, loggedIn: Boolean(userId), name: user?.name }),
+          instructions: instructions(feature, { lang, loggedIn: Boolean(userId), name: user?.name, page }),
           input,
           tools: lastRound ? [] : tools.definitions(def.tools),
           reasoning: { effort: def.effort || AI.defaultEffort },

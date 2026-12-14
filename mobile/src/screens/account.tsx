@@ -4,14 +4,22 @@ import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LANGUAGES, useI18n } from '../lib/i18n';
 import { TopBar } from '../components/TopBar';
-import { Button, Card, H2, Small, type IconName } from '../components/ui';
+import { Button, H2, Small, type IconName } from '../components/ui';
 import { useWhatsApp } from '../hooks/useWhatsApp';
 import { useStore } from '../store/StoreProvider';
 import { config } from '../lib/config';
 import * as api from '../lib/api';
 import { colors, radius, space } from '../theme';
+import { WhatsAppFab } from '../components/WhatsAppFab';
 
 type Item = { icon: IconName; label: string; href?: string; onPress?: () => void; auth?: boolean };
+
+const TILES: Item[] = [
+  { icon: 'cube-outline', label: 'Orders', href: '/orders', auth: true },
+  { icon: 'heart-outline', label: 'Wishlist', href: '/wishlist', auth: true },
+  { icon: 'cart-outline', label: 'Cart', href: '/cart', auth: true },
+  { icon: 'headset-outline', label: 'Help', href: '/consult' },
+];
 
 export default function Account() {
   const { user, logout, cart, wishlist } = useStore();
@@ -30,7 +38,6 @@ export default function Account() {
   }, [user]);
 
   const groups: { title: string; items: Item[] }[] = [
-    ...(partner ? [{ title: 'Partner', items: [{ icon: 'gift-outline' as IconName, label: 'Refer & Earn', href: '/refer', auth: true }] }] : []),
     {
       title: 'Settings',
       items: [{ icon: 'language-outline', label: `Language: ${LANGUAGES.find((l) => l.code === lang)?.native ?? 'English'}`, onPress: () => setPicker(true) }],
@@ -83,30 +90,53 @@ export default function Account() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <TopBar title="Account" search={false} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 40 }}>
-        {user ? (
-          <Card onPress={() => router.push('/profile')} style={styles.profile}>
-            <View style={styles.avatar}><Text style={styles.avatarText}>{(user.name || 'R').slice(0, 1).toUpperCase()}</Text></View>
-            <View style={{ flex: 1 }}>
-              <H2>{user.name || 'Welcome!'}</H2>
-              <Small style={{ color: colors.muted }}>+91 {user.phone}</Small>
-              {!user.name ? <Small style={{ color: colors.primary, fontWeight: '700', marginTop: 2 }}>Complete your profile</Small> : null}
+      <TopBar title="My account" search={false} />
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <View style={styles.hero}>
+          {user ? (
+            <Pressable onPress={() => router.push('/profile')} style={styles.profile} accessibilityRole="button" accessibilityLabel="Edit profile">
+              <View style={styles.avatar}><Text style={styles.avatarText}>{(user.name || 'R').slice(0, 1).toUpperCase()}</Text></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroName} numberOfLines={1}>{user.name || t('Welcome!')}</Text>
+                <Small style={{ color: colors.muted }}>+91 {user.phone}</Small>
+                {!user.name ? <Small style={{ color: colors.primary, fontWeight: '700', marginTop: 2 }}>Complete your profile</Small> : null}
+              </View>
+              <View style={styles.edit}><Ionicons name="create-outline" size={16} color={colors.primary} /><Text style={styles.editText}>{t('Edit')}</Text></View>
+            </Pressable>
+          ) : (
+            <View style={{ gap: space.md }}>
+              <Text style={styles.heroName}>{t('Welcome to Right Human')}</Text>
+              <Small style={{ color: colors.muted }}>Login with your mobile number to track orders and save products.</Small>
+              <Button title="Login / Sign up" onPress={() => router.push('/login')} />
             </View>
-            <Ionicons name="create-outline" size={20} color={colors.primary} />
-          </Card>
-        ) : (
-          <Card style={{ gap: space.md }}>
-            <H2>Welcome to Right Human</H2>
-            <Small style={{ color: colors.muted }}>Login with your mobile number to track orders and save products.</Small>
-            <Button title="Login / Sign up" onPress={() => router.push('/login')} />
-          </Card>
-        )}
+          )}
+          <View style={styles.tiles}>
+            {TILES.map((it) => (
+              <Pressable key={it.label} onPress={() => go(it)} style={styles.tile} accessibilityRole="button">
+                <Ionicons name={it.icon} size={20} color={colors.primary} />
+                <Text style={styles.tileText}>{t(it.label)}</Text>
+                {it.label === 'Cart' && cart.count ? <View style={styles.tileBadge}><Text style={styles.tileBadgeText}>{cart.count}</Text></View> : null}
+                {it.label === 'Wishlist' && wishlist.length ? <View style={styles.tileBadge}><Text style={styles.tileBadgeText}>{wishlist.length}</Text></View> : null}
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {partner ? (
+          <Pressable onPress={() => router.push('/refer')} style={styles.refer} accessibilityRole="button">
+            <View style={styles.referIcon}><Ionicons name="gift" size={22} color={colors.white} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.referTitle}>{t('Refer & Earn')}</Text>
+              <Small style={{ color: colors.text }}>Share your code and earn on every order</Small>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+          </Pressable>
+        ) : null}
 
         {groups.map((g) => (
-          <View key={g.title}>
+          <View key={g.title} style={styles.groupBlock}>
             <Text style={styles.groupTitle}>{t(g.title)}</Text>
-            <View style={styles.group}>
+            <View>
               {g.items.map((it, i) => (
                 <Pressable key={it.label} onPress={() => go(it)} accessibilityRole="button" style={({ pressed }) => [styles.item, i > 0 && styles.itemBorder, pressed && { backgroundColor: colors.surface }]}>
                   <Ionicons name={it.icon} size={20} color={colors.primary} />
@@ -119,14 +149,16 @@ export default function Account() {
         ))}
 
         {user ? (
-          <Button
-            title="Logout"
-            variant="outline"
-            icon="log-out-outline"
-            onPress={() => Alert.alert('Logout?', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Logout', style: 'destructive', onPress: () => logout() }])}
-          />
+          <View style={{ paddingHorizontal: space.lg, marginTop: space.lg }}>
+            <Button
+              title="Logout"
+              variant="outline"
+              icon="log-out-outline"
+              onPress={() => Alert.alert('Logout?', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Logout', style: 'destructive', onPress: () => logout() }])}
+            />
+          </View>
         ) : null}
-        <Small style={{ textAlign: 'center', color: colors.muted }}>Right Human v{config.appVersion}</Small>
+        <Small style={{ textAlign: 'center', color: colors.muted, marginTop: space.lg }}>Right Human v{config.appVersion}</Small>
       </ScrollView>
 
       <Modal visible={picker} transparent animationType="fade" onRequestClose={() => setPicker(false)}>
@@ -152,16 +184,29 @@ export default function Account() {
           </Pressable>
         </Pressable>
       </Modal>
+      <WhatsAppFab />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  hero: { backgroundColor: colors.white, padding: space.lg, gap: space.lg },
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.white, fontSize: 22, fontWeight: '800' },
-  groupTitle: { fontSize: 12, fontWeight: '800', color: colors.muted, letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: space.sm, marginLeft: 4 },
-  group: { backgroundColor: colors.white, borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  heroName: { fontSize: 19, fontWeight: '800', color: colors.ink },
+  edit: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.primaryLine, backgroundColor: colors.primarySoft, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6 },
+  editText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  tile: { width: '48.6%', flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, paddingHorizontal: space.md, height: 50 },
+  tileText: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.ink },
+  tileBadge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  tileBadgeText: { color: colors.white, fontSize: 11, fontWeight: '800' },
+  refer: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.primarySoft, marginTop: space.sm, padding: space.lg, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.primaryLine },
+  referIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  referTitle: { fontSize: 16, fontWeight: '800', color: colors.primaryDark },
+  groupBlock: { backgroundColor: colors.white, marginTop: space.sm, paddingTop: space.lg },
+  groupTitle: { fontSize: 16, fontWeight: '800', color: colors.ink, paddingHorizontal: space.lg, marginBottom: space.xs },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14 },
   itemBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   itemText: { flex: 1, fontSize: 15, color: colors.ink, fontWeight: '500' },

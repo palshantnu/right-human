@@ -30,8 +30,11 @@ import VideosScreen from '../screens/videos';
 import WebScreen from '../screens/web';
 import WishlistScreen from '../screens/wishlist';
 import { useT } from '../lib/i18n';
-import { colors } from '../theme';
-import { linkingScreens, navigationRef, type RootParams } from './router';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStore } from '../store/StoreProvider';
+import { colors, shadowUp } from '../theme';
+import { linkingScreens, navigationRef, router, type RootParams } from './router';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const icon = (active: IconName, inactive: IconName) =>
@@ -42,30 +45,61 @@ const icon = (active: IconName, inactive: IconName) =>
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator<RootParams>();
 
+/** Cart tab: no screen of its own; pressing it opens the full Cart screen on top (with checkout). */
+function CartTabPlaceholder() {
+  return null;
+}
+
+function CartTabIcon({ color, focused, size }: { color: string; focused: boolean; size: number }) {
+  const { cart } = useStore();
+  return (
+    <View>
+      <Ionicons name={focused ? 'cart' : 'cart-outline'} size={size} color={color} />
+      {cart.count ? (
+        <View style={tabStyles.badge}>
+          <Text style={tabStyles.badgeText}>{cart.count > 99 ? '99+' : cart.count}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function Tabs() {
   const t = useT();
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarStyle: { borderTopColor: colors.line },
+        tabBarInactiveTintColor: colors.text,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+        tabBarStyle: { borderTopWidth: 0, height: 60 + insets.bottom, paddingTop: 6, backgroundColor: colors.white, ...shadowUp },
       }}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('Home'), tabBarIcon: icon('home', 'home-outline') }} />
-      <Tab.Screen name="Categories" component={CategoriesScreen} options={{ title: t('Shop'), tabBarIcon: icon('grid', 'grid-outline') }} />
+      <Tab.Screen name="Categories" component={CategoriesScreen} options={{ title: t('Categories'), tabBarIcon: icon('grid', 'grid-outline') }} />
       <Tab.Screen name="Videos" component={VideosScreen} options={{ title: t('Videos'), tabBarIcon: icon('play-circle', 'play-circle-outline') }} />
+      <Tab.Screen name="Account" component={AccountScreen} options={{ title: t('Account'), tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
       <Tab.Screen
-        name="Orders"
-        component={OrdersScreen}
-        options={{ title: t('Orders'), headerShown: true, headerTitle: t('My orders'), headerShadowVisible: false, headerTitleStyle: { fontWeight: '700', fontSize: 17 }, tabBarIcon: icon('receipt', 'receipt-outline') }}
+        name="CartTab"
+        component={CartTabPlaceholder}
+        options={{ title: t('Cart'), tabBarIcon: CartTabIcon }}
+        listeners={{
+          tabPress: (e) => {
+            e.preventDefault();
+            router.push('/cart');
+          },
+        }}
       />
-      <Tab.Screen name="Account" component={AccountScreen} options={{ title: t('Account'), tabBarIcon: icon('person', 'person-outline') }} />
     </Tab.Navigator>
   );
 }
+
+const tabStyles = StyleSheet.create({
+  badge: { position: 'absolute', top: -4, right: -10, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.brand, borderWidth: 1.5, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },
+});
 
 const linking: LinkingOptions<RootParams> = {
   // Website links open the app too (Android App Links: web/public/.well-known/assetlinks.json).
@@ -94,6 +128,7 @@ export function RootNavigator() {
         <Stack.Screen name="Login" component={LoginScreen} options={{ title: t('Login'), presentation: 'modal' }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ title: t('Search') }} />
         <Stack.Screen name="Cart" component={CartScreen} options={{ title: t('My cart') }} />
+        <Stack.Screen name="Orders" component={OrdersScreen} options={{ title: t('My orders') }} />
         <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: t('Checkout') }} />
         <Stack.Screen name="OrderSuccess" component={OrderSuccessScreen} options={{ title: t('Order placed'), headerBackVisible: false, gestureEnabled: false }} />
         <Stack.Screen name="Product" component={ProductScreen} options={{ title: '' }} />

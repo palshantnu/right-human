@@ -9,7 +9,8 @@ import { colors, shadow } from '../theme';
 let enabled: boolean | null = null;
 
 /** "Ask AI" button above the WhatsApp button; hidden when the AI is off on the server. */
-export function AiFab({ bottom = 86 }: { bottom?: number }) {
+/** product: open the chat about this product (the AI answers about it first) */
+export function AiFab({ bottom = 86, product }: { bottom?: number; product?: { variant_id: number; name: string } }) {
   const t = useT();
   const [on, setOn] = useState(enabled === true);
   useEffect(() => {
@@ -21,7 +22,7 @@ export function AiFab({ bottom = 86 }: { bottom?: number }) {
   }, []);
   if (!on) return null;
   return (
-    <Pressable onPress={() => router.push('/ai')} accessibilityRole="button" accessibilityLabel="Ask Right Human AI" style={[styles.fab, { bottom }]}>
+    <Pressable onPress={() => router.push(product ? { pathname: '/ai', params: { variant_id: product.variant_id, product_name: product.name.slice(0, 80) } } : '/ai')} accessibilityRole="button" accessibilityLabel="Ask Right Human AI" style={[styles.fab, { bottom }]}>
       <Ionicons name="sparkles" size={18} color={colors.white} />
       <Text style={styles.text}>{t('Ask AI')}</Text>
     </Pressable>

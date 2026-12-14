@@ -13,7 +13,7 @@ const ORDER_STATUS = { 0: 'Pending', 1: 'Order placed', 2: 'Ready to ship', 3: '
 export async function orders(userId, { page = 1, perPage = 10 } = {}) {
   const offset = (Math.max(1, page) - 1) * perPage;
   const rows = await select(
-    'select `order_details`.`id`, `order_details`.`order_id`, `orders`.`order_number`, `order_details`.`product_name`, `order_details`.`variant_name`, `order_details`.`variant_id`, `order_details`.`quantity`, `order_details`.`unit_price`, `order_details`.`order_status`, `order_details`.`tracking_id`, `order_details`.`product_img`, `orders`.`payment_type`, `orders`.`payment_status`, `orders`.`grand_total`, `orders`.`created_at` from `order_details` inner join `orders` on `order_details`.`order_id` = `orders`.`id` where `order_details`.`user_id` = ? order by `order_details`.`id` desc limit ? offset ?',
+    'select `order_details`.`id`, `order_details`.`order_id`, `orders`.`order_number`, `order_details`.`product_name`, `order_details`.`variant_name`, `order_details`.`variant_id`, `order_details`.`quantity`, `order_details`.`unit_price`, `order_details`.`order_status`, `order_details`.`tracking_id`, `order_details`.`product_img`, `orders`.`payment_type`, `orders`.`payment_status`, `orders`.`grand_total`, `orders`.`created_at`, `product_variants`.`pdf` from `order_details` inner join `orders` on `order_details`.`order_id` = `orders`.`id` left join `product_variants` on `product_variants`.`id` = `order_details`.`variant_id` where `order_details`.`user_id` = ? order by `order_details`.`id` desc limit ? offset ?',
     [userId, perPage, offset],
   );
   const total = await count('select * from `orders` inner join `order_details` on `order_details`.`order_id` = `orders`.`id` where `orders`.`user_id` = ?', [userId]);
@@ -44,6 +44,27 @@ export async function orderDetail(userId, detailId) {
     pdf: variant?.pdf ?? null,
     other_items: others,
   };
+}
+
+/**
+ * The ordered product's PDF (formula book / brochure) as a download, for the customer's own order only
+ * (old site: /download-pdf). Returns { path, name } of the file in the old public/product/pdf folder.
+ */
+export async function orderPdf(userId, detailId) {
+  const row = await first(
+    'select `product_variants`.`pdf`, `order_details`.`product_name` from `order_details` inner join `product_variants` on `product_variants`.`id` = `order_details`.`variant_id` where `order_details`.`id` = ? and `order_details`.`user_id` = ?',
+    [detailId, userId],
+  );
+  const file = row?.pdf ? path.basename(String(row.pdf)) : null;
+  if (!file || !config.legacy.publicPath) throw new AppError('No PDF for this order', 404);
+  const full = path.join(config.legacy.publicPath, 'product', 'pdf', file);
+  try {
+    await fs.access(full);
+  } catch {
+    throw new AppError('No PDF for this order', 404);
+  }
+  const name = `${String(row.product_name || 'right-human').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'right-human'}.pdf`;
+  return { path: full, name };
 }
 
 /** UserController@cancelorder: statuses 0/1/2 → 4 */

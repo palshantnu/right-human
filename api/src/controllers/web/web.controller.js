@@ -64,6 +64,10 @@ export const orderSummary = async (req, res) => success(res, await checkout.orde
 export const dashboard = async (req, res) => success(res, await account.dashboard(uid(req)));
 export const orders = async (req, res) => success(res, await account.orders(uid(req), { page: Number(req.query.page) || 1 }));
 export const orderDetail = async (req, res) => success(res, await account.orderDetail(uid(req), v(req).params.id));
+export const orderPdf = async (req, res) => {
+  const file = await account.orderPdf(uid(req), v(req).params.id);
+  res.download(file.path, file.name);
+};
 export const cancelOrder = async (req, res) => success(res, await account.cancelOrder(uid(req), v(req).params.id), 'Order cancelled');
 export const withdraw = async (req, res) => success(res, await account.requestWithdrawal(uid(req), v(req).body), 'Wallet request send Successfully', 201);
 export const scratch = async (req, res) => success(res, await account.scratchCoupon(uid(req), v(req).params.id));
