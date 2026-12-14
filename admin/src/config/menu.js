@@ -45,6 +45,7 @@ export const MENU = [
   { label: 'Ticket', to: '/tickets', icon: 'ticket' },
   { label: 'Referral Program', to: '/referrals', icon: 'link' },
   { label: 'AI Assistant', to: '/ai', icon: 'sparkles' },
+  { label: 'App Update', to: '/app-update', icon: 'phone' },
   {
     label: 'Commision',
     icon: 'percent',

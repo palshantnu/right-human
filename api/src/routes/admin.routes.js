@@ -10,6 +10,7 @@ import * as m from '../controllers/admin/modules.controller.js';
 import { adminMultipart, fileOf, saveUpload } from '../services/admin/files.js';
 import { recordAdminActivity, feed } from '../services/admin/activity.service.js';
 import * as referral from '../services/referral.service.js';
+import * as appVersion from '../services/appVersion.service.js';
 import * as aiAdmin from '../services/ai/admin.service.js';
 import * as knowledge from '../services/ai/knowledge.service.js';
 import { dashboard as dashboardV2 } from '../services/admin/dashboard.service.js';
@@ -53,6 +54,12 @@ router.get('/ai/knowledge/:id', async (req, res) => success(res, await knowledge
 router.post('/ai/knowledge', async (req, res) => success(res, await knowledge.create(who(req), req.body ?? {}), 'Document saved', 201));
 router.put('/ai/knowledge/:id', async (req, res) => success(res, await knowledge.save(who(req), req.params.id, req.body ?? {}), 'Document saved'));
 router.patch('/ai/knowledge/:id/status', async (req, res) => success(res, await knowledge.setStatus(who(req), req.params.id, req.body?.status), 'Status changed'));
+// App update popup (new app) + force switch for the old app. Managers change them.
+router.get('/app-update', async (_req, res) => success(res, await appVersion.getSettings()));
+router.put('/app-update', async (req, res) => {
+  const out = await appVersion.saveSettings(who(req), req.body);
+  return success(res, await appVersion.getSettings(), out.message);
+});
 router.get('/referrals/settings', async (_req, res) => success(res, await referral.getSettings()));
 router.put('/referrals/settings', async (req, res) => {
   const out = await referral.saveSettings(who(req), req.body);

@@ -14,6 +14,7 @@ const CancelOrders = lazy(() => import('./pages/CancelOrders'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Referrals = lazy(() => import('./pages/modules/ReferralPages'));
 const AiAssistantPage = lazy(() => import('./pages/modules/AiPages'));
+const AppUpdatePage = lazy(() => import('./pages/modules/AppUpdatePages'));
 
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
 const settings = () => import('./pages/modules/SettingsPages');
@@ -135,6 +136,7 @@ export default function App() {
             <Route path="tickets" element={<Tickets />} />
             <Route path="referrals" element={<Referrals />} />
             <Route path="ai" element={<AiAssistantPage />} />
+            <Route path="app-update" element={<AppUpdatePage />} />
 
             {/* Commission */}
             <Route path="commission/excel" element={<ExcelCommission />} />

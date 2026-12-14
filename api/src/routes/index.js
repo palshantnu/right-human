@@ -23,7 +23,7 @@ router.get('/blogs', async (req, res) => success(res, await content.listBlogs({ 
 // so this returns the same data the partner sees on the website; null for normal customers.
 router.get('/app/referral/:userId', async (req, res) => success(res, await myReferral(Number(req.params.userId) || 0)));
 // New mobile app: update popup. ?platform=android|ios&version=2.0.0 → { update, force, store_url, message }.
-router.get('/app/version', (req, res) => success(res, appVersion.check({ platform: String(req.query.platform || ''), version: String(req.query.version || '') })));
+router.get('/app/version', async (req, res) => success(res, await appVersion.check({ platform: String(req.query.platform || ''), version: String(req.query.version || '') })));
 router.get('/blogs/:slug', async (req, res) => success(res, await content.blogBySlug(req.params.slug)));
 router.use('/', authRoutes);
 router.use('/admin', adminRoutes);
