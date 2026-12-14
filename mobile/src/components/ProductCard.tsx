@@ -57,7 +57,11 @@ export const ProductCard = memo(function ProductCard({ product, width }: { produ
           {product.mrp > product.price ? <Text style={styles.mrp}>{formatINR(product.mrp)}</Text> : null}
           <Text style={styles.price}>{formatINR(product.price)}</Text>
         </View>
-        <Text style={styles.free} numberOfLines={1}>{t('Free setup training')}</Text>
+        {product.advance_amount > 0 ? (
+          <Text style={[styles.free, { color: colors.primary }]} numberOfLines={1}>{t('Book at')} {formatINR(product.advance_amount)}</Text>
+        ) : (
+          <Text style={styles.free} numberOfLines={1}>{t('Free setup training')}</Text>
+        )}
         <Pressable
           onPress={async () => {
             setAdding(true);

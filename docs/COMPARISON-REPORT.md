@@ -64,7 +64,7 @@ How it was checked: every screen of the old app, every route in the old `routes/
 
 ### 1.2 Missing ❌ — in the old app, not in the new app yet
 
-> **Update:** Cash on delivery and "book with advance" are removed from the new app and web. Every order is paid in full online. The web API refuses `cod` and `partial` unless `CHECKOUT_COD_ENABLED=true`. The old app's legacy COD endpoints are unchanged, so old-app users are not affected.
+> **Update:** Plain cash on delivery (nothing paid online) is removed from the new app and web; the web API refuses `cod` unless `CHECKOUT_COD_ENABLED=true`. **Part payment stays**, as on the old site and app: pay the product's advance online, rest on delivery (web `partial`, app "advance"), or pay the full amount online. The old app's legacy endpoints are unchanged.
 
 | # | Old app feature | New app now | Work |
 | --- | --- | --- | --- |

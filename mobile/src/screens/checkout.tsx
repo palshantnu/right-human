@@ -1,12 +1,14 @@
 /**
- * Checkout for the cart (checkoutcartonline) and buy now (buynow_online): the full amount is paid online.
- * Cash on delivery / "advance now, rest on delivery" is switched off (owner, 14 Dec 2026); the old
- * *cod endpoints stay on the server for the old app.
+ * Checkout for the cart (checkoutcart / checkoutcartonline) and buy now
+ * (buynow_caseondelivery / buynow_online). Same flow and request bodies as the old app:
+ *   full    → pay the full amount online, then *online endpoint
+ *   advance → pay the advance online, rest on delivery, then *cod endpoint with advance_amount
+ * Plain cash on delivery (nothing paid online) is not offered (owner, 14 Dec 2026).
  */
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { router, useParams } from '../navigation/router';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddressForm, addressLine } from '../components/AddressForm';
 import { AppImage } from '../components/AppImage';
@@ -22,6 +24,7 @@ import { useStore } from '../store/StoreProvider';
 import { colors, radius, space } from '../theme';
 import { WhatsAppFab } from '../components/WhatsAppFab';
 
+type Method = 'full' | 'advance';
 type Line = { variant_id: number; product_id: number; name: string; image: string | null; quantity: number; price: number; advance: number };
 
 export default function Checkout() {
@@ -34,6 +37,7 @@ export default function Checkout() {
   const [gatewayKey, setGatewayKey] = useState<string>(config.razorpayKey);
   const [address, setAddress] = useState<LegacyAddress | null>(null);
   const [editing, setEditing] = useState(false);
+  const [method, setMethod] = useState<Method>('advance');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pay, setPay] = useState<RazorpayOptions | null>(null);
@@ -61,6 +65,7 @@ export default function Checkout() {
           if (summary.gatewayKey) setGatewayKey(summary.gatewayKey);
           const advance = detail?.product.advance_amount ?? 0;
           setLines([{ ...ids, name: detail?.product.name || summary.product.name, image: summary.product.image, quantity: 1, price: summary.product.price, advance }]);
+          setMethod(advance > 0 ? 'advance' : 'full');
         } else {
           await refreshCart();
         }
@@ -74,6 +79,7 @@ export default function Checkout() {
     if (mode !== 'cart') return;
     const l = cart.items.map((i) => ({ variant_id: i.variant_id, product_id: i.product_id, name: i.name, image: i.image, quantity: i.quantity, price: i.price, advance: i.advance_amount }));
     setLines(l);
+    if (cart.advance <= 0) setMethod((m) => (m === 'advance' ? 'full' : m));
   }, [mode, cart]);
 
   if (error && !lines) return <ErrorState message={error} onRetry={() => router.back()} />;
@@ -81,7 +87,13 @@ export default function Checkout() {
   if (!lines.length) return <ErrorState message="Your cart is empty." />;
 
   const total = lines.reduce((s, l) => s + l.price * l.quantity, 0);
-  const payNow = total;
+  const advance = lines.reduce((s, l) => s + l.advance * l.quantity, 0);
+  const payNow = method === 'full' ? total : advance;
+
+  const options: { id: Method; title: string; text: string; show: boolean; icon: 'flash' | 'card' }[] = [
+    { id: 'advance', title: `Pay ${formatINR(advance)} advance now`, text: `Rest ${formatINR(total - advance)} cash on delivery`, show: advance > 0 && advance < total, icon: 'flash' },
+    { id: 'full', title: 'Pay full amount online', text: `${formatINR(total)} via UPI, card or net banking`, show: true, icon: 'card' },
+  ];
 
   async function placeOrder(razorpayId: string) {
     if (!address || !userId) return;
@@ -89,12 +101,12 @@ export default function Checkout() {
     let orderId: number;
     if (mode === 'direct') {
       const body = { userId, address, product: lines![0], razorpayId, staffId };
-      orderId = await api.buyNowOnline(body);
+      orderId = method === 'full' ? await api.buyNowOnline(body) : await api.buyNowCod(body, lines![0].advance);
     } else {
-      orderId = await api.checkoutCartOnline(userId, address, razorpayId);
+      orderId = method === 'full' ? await api.checkoutCartOnline(userId, address, razorpayId) : await api.checkoutCartCod(userId, address, advance, razorpayId);
     }
     if (mode === 'cart') await refreshCart().catch(() => undefined);
-    router.replace({ pathname: '/order-success', params: { id: String(orderId), total: String(total), paid: String(payNow), method: 'full' } });
+    router.replace({ pathname: '/order-success', params: { id: String(orderId), total: String(total), paid: String(payNow), method } });
   }
 
   async function submit() {
@@ -108,7 +120,7 @@ export default function Checkout() {
     setPay({
       key: gatewayKey,
       amount: payNow,
-      description: 'Order payment',
+      description: method === 'advance' ? 'Advance payment' : 'Order payment',
       prefill: { name: user?.name ?? address.user_name, email: user?.email ?? address.user_mail, contact: user?.phone ?? address.user_phone },
     });
   }
@@ -151,14 +163,19 @@ export default function Checkout() {
         <Card>
           <H3>2. Payment</H3>
           <View style={{ gap: space.sm, marginTop: space.md }}>
-            <View style={[styles.option, styles.optionActive]} accessibilityRole="radio" accessibilityState={{ checked: true }}>
-              <Ionicons name="radio-button-on" size={20} color={colors.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '700', color: colors.ink }}>Pay online</Text>
-                <Small style={{ color: colors.muted }}>{`${formatINR(total)} via UPI, card or net banking`}</Small>
-              </View>
-              <Ionicons name="card" size={18} color={colors.primary} />
-            </View>
+            {options.filter((o) => o.show).map((o) => {
+              const active = method === o.id;
+              return (
+                <Pressable key={o.id} onPress={() => setMethod(o.id)} accessibilityRole="radio" accessibilityState={{ checked: active }} style={[styles.option, active && styles.optionActive]}>
+                  <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={20} color={active ? colors.primary : colors.muted} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: '700', color: colors.ink }}>{o.title}</Text>
+                    <Small style={{ color: colors.muted }}>{o.text}</Small>
+                  </View>
+                  <Ionicons name={o.icon} size={18} color={colors.primary} />
+                </Pressable>
+              );
+            })}
           </View>
         </Card>
 
@@ -175,6 +192,12 @@ export default function Checkout() {
             </View>
           ))}
           <View style={styles.sumRow}><Text style={styles.sumTotal}>Order total</Text><Text style={styles.sumTotal}>{formatINR(total)}</Text></View>
+          {method === 'advance' ? (
+            <>
+              <View style={styles.sumRow}><Small style={{ color: colors.accentDark, fontWeight: '700' }}>Pay now</Small><Small style={{ color: colors.accentDark, fontWeight: '700' }}>{formatINR(advance)}</Small></View>
+              <View style={styles.sumRow}><Small>Pay on delivery</Small><Small>{formatINR(total - advance)}</Small></View>
+            </>
+          ) : null}
         </Card>
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
       </ScrollView>

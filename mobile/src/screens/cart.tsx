@@ -79,6 +79,7 @@ export default function CartScreen() {
                     {off ? <Text style={styles.mrp}>{formatINR(item.mrp)}</Text> : null}
                     <Text style={styles.price}>{formatINR(item.price)}</Text>
                   </View>
+                  {item.advance_amount > 0 ? <Text style={styles.advanceNote}>{t('Book at')} {formatINR(item.advance_amount)} {t('each')}, {t('rest on delivery')}</Text> : null}
                   <View style={styles.delivery}>
                     <Ionicons name="car-outline" size={14} color={colors.success} />
                     <Text style={styles.deliveryText}>{t('Pan-India delivery')} · {t('Free setup training')}</Text>
@@ -106,6 +107,7 @@ export default function CartScreen() {
             {savings > 0 ? <View style={styles.line}><Text style={styles.lineText}>{t('Discount')}</Text><Text style={[styles.lineText, { color: colors.success }]}>− {formatINR(savings)}</Text></View> : null}
             {cart.shipping > 0 ? <View style={styles.line}><Text style={styles.lineText}>{t('Delivery')}</Text><Text style={styles.lineText}>{formatINR(cart.shipping)}</Text></View> : null}
             <View style={[styles.line, styles.totalLine]}><Text style={styles.total}>{t('Total amount')}</Text><Text style={styles.total}>{formatINR(cart.total)}</Text></View>
+            {cart.advance > 0 ? <Text style={styles.advanceBox}>{t('Or book with just')} {formatINR(cart.advance)} {t('advance at checkout, pay the rest on delivery')}</Text> : null}
             {savings > 0 ? <Text style={styles.saveNote}>{t('You will save')} {formatINR(savings)} {t('on this order')}</Text> : null}
             <View style={styles.secure}>
               <Ionicons name="shield-checkmark" size={18} color={colors.muted} />
@@ -127,6 +129,8 @@ export default function CartScreen() {
 }
 
 const styles = StyleSheet.create({
+  advanceNote: { marginTop: 3, fontSize: 12, color: colors.primary, fontWeight: '600' },
+  advanceBox: { marginTop: space.md, fontSize: 13, color: colors.primaryDark, backgroundColor: colors.primarySoft, padding: space.md, borderRadius: radius.md, overflow: 'hidden' },
   saveBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.successSoft, paddingHorizontal: space.lg, paddingVertical: 10 },
   saveBannerText: { flex: 1, color: colors.success, fontWeight: '700', fontSize: 13 },
   item: { backgroundColor: colors.white, marginTop: space.sm, paddingTop: space.lg, paddingHorizontal: space.lg },

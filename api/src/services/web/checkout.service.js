@@ -5,7 +5,7 @@
  * Payment options (same as the old site):
  *   cod     → Cash On Delivery, nothing paid now
  *   partial → pay only the product advance online (Razorpay), rest on delivery
- *   (cod and partial are off unless CHECKOUT_COD_ENABLED=true; owner, 14 Dec 2026)
+ *   (cod is off unless CHECKOUT_COD_ENABLED=true; partial/advance stays on, as on the old site; owner, 14 Dec 2026)
  *   full    → pay everything online (Razorpay)
  *   wallet  → pay from users.wallet_amt (cart only)
  */
@@ -73,7 +73,7 @@ export async function quote(userId, { mode = 'cart', variantId, coupon } = {}) {
     wallet_balance: num(user?.wallet_amt ?? 0),
     options: {
       cod: config.checkout.codEnabled,
-      partial: config.checkout.codEnabled && advance > 0 && !couponResult?.valid,
+      partial: advance > 0 && !couponResult?.valid,
       full: true,
       wallet: mode === 'cart' && num(user?.wallet_amt ?? 0) >= payable,
     },
@@ -93,7 +93,7 @@ function amountFor(q, payment) {
  */
 export async function placeOrder(userId, { mode = 'cart', variantId, addressId, payment, coupon, staffId }) {
   if (!PAYMENTS.includes(payment)) throw new AppError('Choose a payment method', 422);
-  if ((payment === 'cod' || payment === 'partial') && !config.checkout.codEnabled) {
+  if (payment === 'cod' && !config.checkout.codEnabled) {
     throw new AppError('Cash on delivery is not available. Please pay online.', 422);
   }
   if (mode === 'direct' && payment === 'wallet') throw new AppError('Wallet is available for cart checkout only', 422);

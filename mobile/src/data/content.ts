@@ -33,7 +33,7 @@ export const announcements = [
 export const howItWorks: { title: string; text: string; icon: IconName }[] = [
   { title: 'Find your business', text: 'Take the 1-minute quiz or browse by business.', icon: 'compass-outline' },
   { title: 'Talk to an expert', text: 'Free call or WhatsApp before you buy.', icon: 'chatbubbles-outline' },
-  { title: 'Order & delivery', text: 'Pay securely online. Delivered across India.', icon: 'cube-outline' },
+  { title: 'Order & delivery', text: 'Pay in full online, or book with an advance and pay the rest on delivery. Delivered across India.', icon: 'cube-outline' },
   { title: 'Training & earning', text: 'Setup video, training and support to start production.', icon: 'school-outline' },
 ];
 
@@ -47,7 +47,7 @@ export const trustBadges: { title: string; icon: IconName }[] = [
 
 export const homeFaqs = [
   { q: 'Do I need experience to start?', a: 'No. Every machine comes with a setup video and training, and our team helps you on WhatsApp after you buy.' },
-  { q: 'How do I pay?', a: 'Pay securely online with UPI, debit / credit card or net banking at checkout.' },
+  { q: 'How do I pay?', a: 'Pay the full amount online (UPI, card or net banking), or book many machines with a small advance online and pay the rest on delivery. Cash on delivery without any advance is not available.' },
   { q: 'Do you deliver to my city?', a: 'We deliver across India. Delivery time is shown on each product.' },
   { q: 'Will you help with licences?', a: 'Yes. We guide you on the registrations your business needs.' },
 ];

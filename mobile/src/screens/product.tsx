@@ -149,6 +149,12 @@ export default function ProductScreen() {
             <Pill label="Free setup training" tone="info" icon="school" />
             {off >= 30 ? <Pill label="Hot deal" tone="primary" icon="flash" /> : null}
           </View>
+          {p.advance_amount > 0 ? (
+            <View style={styles.advance}>
+              <Ionicons name="flash" size={18} color={colors.primary} />
+              <Text style={styles.advanceText}>{t('Book now with just')} <Text style={{ fontWeight: '800' }}>{formatINR(p.advance_amount)}</Text> {t('advance, pay the rest on delivery.')}</Text>
+            </View>
+          ) : null}
         </View>
 
         {attributes.length > 1 ? (
@@ -253,7 +259,7 @@ export default function ProductScreen() {
           onPress={buyNow}
         >
           <Ionicons name="flash" size={18} color={colors.white} />
-          <Text style={[styles.ctaText, { color: colors.white }]} numberOfLines={1}>{t('Buy now')}</Text>
+          <Text style={[styles.ctaText, { color: colors.white }]} numberOfLines={1}>{p.advance_amount > 0 ? `${t('Book at')} ${formatINR(p.advance_amount)}` : t('Buy now')}</Text>
         </Pressable>
       </View>
 
@@ -265,6 +271,8 @@ export default function ProductScreen() {
 }
 
 const styles = StyleSheet.create({
+  advance: { marginTop: space.md, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.primarySoft, padding: space.md, borderRadius: radius.md },
+  advanceText: { flex: 1, color: colors.primaryDark, fontSize: 13, lineHeight: 19 },
   dots: { position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   thumbs: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm },
   thumb: { width: 56, height: 56, borderRadius: radius.sm, borderWidth: 2, borderColor: colors.line, overflow: 'hidden', backgroundColor: colors.well },

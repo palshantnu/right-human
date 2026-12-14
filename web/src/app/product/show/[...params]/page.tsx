@@ -105,6 +105,11 @@ export default async function ProductPage({ params }: Props) {
 
           <div className="mt-5 rounded-2xl border border-slate-200 p-4 md:p-5">
             <PriceTag price={variant.price} mrp={variant.mrp} size="lg" showTaxNote />
+            {product.advance_amount > 0 ? (
+              <p className="mt-3 rounded-xl bg-primary-50 px-3 py-2 text-small text-primary-800">
+                Book now by paying only <strong>{formatINR(product.advance_amount)}</strong> advance, rest on delivery.
+              </p>
+            ) : null}
             <p className="mt-3 text-small text-slate-600">
               {product.shipping_amt > 0 ? `Delivery charges: ${formatINR(product.shipping_amt)}` : 'Free delivery'}
               {product.shipping_duration ? ` · Delivered in about ${product.shipping_duration} days` : ''}

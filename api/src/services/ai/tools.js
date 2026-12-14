@@ -200,7 +200,7 @@ const DEFS = {
     run: (_ctx, a) => searchProducts({ ...a, min_price: a.min_price ?? undefined, max_price: a.max_price ?? undefined }),
   },
   get_product: {
-    description: 'Full details of one product: description, specifications, variants, price, stock, link.',
+    description: 'Full details of one product: description, specifications, variants, price, advance amount, stock, link.',
     parameters: { type: 'object', properties: { variant_id: { type: 'integer' } }, required: ['variant_id'], additionalProperties: false },
     run: (_ctx, a) => getProduct(a),
   },
