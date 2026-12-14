@@ -6,6 +6,7 @@ import { PushListener } from './src/components/PushListener';
 import { I18nProvider } from './src/lib/i18n';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { StoreProvider } from './src/store/StoreProvider';
+import { UpdateGate } from './src/components/UpdateGate';
 import { colors } from './src/theme';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
         <PushListener />
         <LoginGate />
         <InstallReferrer />
+        <UpdateGate />
       </StoreProvider>
       </I18nProvider>
     </SafeAreaProvider>

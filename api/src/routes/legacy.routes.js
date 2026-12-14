@@ -16,6 +16,7 @@ import * as content from '../controllers/legacy/content.controller.js';
 import * as notify from '../controllers/legacy/notification.controller.js';
 import * as order from '../controllers/legacy/order.controller.js';
 import * as surveyCtl from '../controllers/legacy/survey.controller.js';
+import { legacyForceUpdate } from '../middlewares/legacyForceUpdate.js';
 import { legacyInput } from '../middlewares/legacyInput.js';
 import { legacySanctum } from '../middlewares/legacySanctum.js';
 import { AppError } from '../utils/AppError.js';
@@ -50,7 +51,7 @@ def('post', '/check-mobile', auth.checkMobile);
 def('post', '/verify-mobile', auth.verifyMobile);
 def('post', '/registration', missingMethod('registration'));
 def('get', '/logout', auth.logout);
-def('post', '/addtocart', cart.addToCart);
+def('post', '/addtocart', [legacyForceUpdate, cart.addToCart]);
 def('post', '/addqtytocart', cart.addQtyToCart);
 def('post', '/removeqtycart', cart.removeQtyCart);
 def('post', '/removefromcart', cart.removeFromCart);
@@ -119,7 +120,7 @@ def('get', '/term_conditions', content.termConditions);
 
 def('get', '/url', auth.urlList);
 def('post', '/loginpostotp', auth.loginPostOtp);
-def('post', '/verifyotppost', auth.verifyOtpPost);
+def('post', '/verifyotppost', [legacyForceUpdate, auth.verifyOtpPost]);
 def('post', '/update', auth.updateProfile);
 def('post', '/userprofile', auth.userProfile);
 

@@ -10,6 +10,7 @@ import webRoutes from './web.routes.js';
 import aiRoutes from './ai.routes.js';
 import * as content from '../services/content.service.js';
 import { myReferral } from '../services/referral.service.js';
+import * as appVersion from '../services/appVersion.service.js';
 import { success } from '../utils/response.js';
 
 const router = Router();
@@ -21,6 +22,8 @@ router.get('/blogs', async (req, res) => success(res, await content.listBlogs({ 
 // New mobile app: "Refer & Earn" for partners. The app only has the user id (like every old app endpoint),
 // so this returns the same data the partner sees on the website; null for normal customers.
 router.get('/app/referral/:userId', async (req, res) => success(res, await myReferral(Number(req.params.userId) || 0)));
+// New mobile app: update popup. ?platform=android|ios&version=2.0.0 → { update, force, store_url, message }.
+router.get('/app/version', (req, res) => success(res, appVersion.check({ platform: String(req.query.platform || ''), version: String(req.query.version || '') })));
 router.get('/blogs/:slug', async (req, res) => success(res, await content.blogBySlug(req.params.slug)));
 router.use('/', authRoutes);
 router.use('/admin', adminRoutes);

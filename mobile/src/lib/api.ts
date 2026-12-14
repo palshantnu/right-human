@@ -3,6 +3,8 @@
  * app (righthumanapp/src/screens/*) so the API (api/src/routes/legacy.routes.js) needs no change.
  * Responses are mapped to the view models in ./types so screens never see legacy field names.
  */
+import { Platform } from 'react-native';
+import { getVersion } from 'react-native-device-info';
 import { config } from './config';
 import type {
   Banner, BuyNowSummary, Cart, CartItem, Category, Faq, HomeData, LegacyAddress, OrderRow,
@@ -17,10 +19,20 @@ export class ApiError extends Error {
   }
 }
 
+export const APP_VERSION = (() => {
+  try {
+    return getVersion() || config.appVersion;
+  } catch {
+    return config.appVersion;
+  }
+})();
+
 async function request<T = Raw>(path: string, init?: RequestInit, base = config.apiUrl): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${base}/${path}`, init);
+    // X-App-Version marks the new app, so LEGACY_FORCE_UPDATE (old-app "please update") never blocks it.
+    const headers = { ...(init?.headers as Record<string, string> | undefined), 'X-App-Version': APP_VERSION, 'X-App-Platform': Platform.OS };
+    res = await fetch(`${base}/${path}`, { ...init, headers });
   } catch {
     throw new ApiError('No internet connection. Please try again.');
   }
@@ -502,6 +514,17 @@ export async function lookupPincode(pin: string): Promise<{ found: boolean; city
   try {
     const r = await getNew<{ data?: { found: boolean; city: string | null; state: string | null; areas: string[] } }>(`/web/pincode/${pin}`);
     return r?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** New app update popup: is this build older than the store's latest / minimum version? */
+export type AppUpdate = { update: boolean; force: boolean; latest: string | null; store_url: string | null; message: string };
+export async function checkAppUpdate(): Promise<AppUpdate | null> {
+  try {
+    const res = await getNew<{ status: boolean; data: AppUpdate }>(`app/version?platform=${Platform.OS}&version=${encodeURIComponent(APP_VERSION)}`);
+    return res?.status ? res.data : null;
   } catch {
     return null;
   }

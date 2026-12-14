@@ -129,12 +129,42 @@ export const config = Object.freeze({
   },
 
   /**
-   * Checkout. Cash on delivery and "advance now, rest on delivery" are off (owner, 14 Dec 2026):
-   * the website takes full online payment (or wallet). Set CHECKOUT_COD_ENABLED=true to bring them back.
+   * Checkout. Plain cash on delivery is off (owner, 14 Dec 2026); full online payment, wallet and
+   * "advance now, rest on delivery" stay. Set CHECKOUT_COD_ENABLED=true to bring COD back.
    * The old app's /api/*cod endpoints are not affected (the live app must keep working).
    */
   checkout: {
     codEnabled: bool('CHECKOUT_COD_ENABLED', false),
+  },
+
+  /**
+   * New mobile app update popup (GET /api/app/version). latest → "Update available" (can skip);
+   * min → "Update required" (cannot skip). Empty = no popup.
+   */
+  appUpdate: {
+    android: {
+      latest: str('APP_ANDROID_LATEST_VERSION', ''),
+      min: str('APP_ANDROID_MIN_VERSION', ''),
+      storeUrl: str('APP_ANDROID_STORE_URL', 'https://play.google.com/store/apps/details?id=com.righthumanapp'),
+    },
+    ios: {
+      latest: str('APP_IOS_LATEST_VERSION', ''),
+      min: str('APP_IOS_MIN_VERSION', ''),
+      storeUrl: str('APP_IOS_STORE_URL', ''),
+    },
+    message: str('APP_UPDATE_MESSAGE', ''),
+    /**
+     * The OLD app has no update check. When true, its login (verifyotppost) and add-to-cart (addtocart)
+     * answer { status: false, message } so it shows "please update" in its own toast. Requests from the new
+     * app carry an X-App-Version header and are never blocked. Order/payment endpoints are never blocked
+     * (the old app calls them after Razorpay has taken the money). Turn on only after the new app is live
+     * on the Play Store and righthuman.in/api points to this API.
+     */
+    legacyForce: bool('LEGACY_FORCE_UPDATE', false),
+    legacyMessage: str(
+      'LEGACY_FORCE_UPDATE_MESSAGE',
+      'A new Right Human app is available. Please update the app from the Play Store to continue.',
+    ),
   },
 
   /**

@@ -119,6 +119,23 @@ Address, Welcome, Phone, Useradd, ForgotPassword, ThankYou, Register.
 
 ---
 
+### 1.8 App update popup, and moving old-app users to the new app
+
+The old app had **no** update popup (no version check in the app or in `routes/api.php`).
+
+**New app:** on start, and each time it comes back to the foreground, it calls `GET /api/app/version?platform=&version=`. Versions come from `api/.env`:
+- `APP_ANDROID_LATEST_VERSION` / `APP_IOS_LATEST_VERSION`: older builds see "Update available" (Later hides it for a day).
+- `APP_ANDROID_MIN_VERSION` / `APP_IOS_MIN_VERSION`: older builds see "Update required" (cannot be closed).
+- Empty values mean no popup. Raise them only after the new build is live in the store.
+
+**Old app users (Android, `com.righthumanapp`, versionCode 16):** the new app uses the same package name and signing key slot with versionCode 17, so it ships as a normal Play Store update.
+1. **Play Store:** publish the new app as an update. Phones with auto-update get it on their own; others see "Update" on the store page.
+2. **Push notification:** the old app subscribes to the FCM topic `all_users`. Send "New Right Human app – update from Play Store" to that topic (tapping it opens the old app, not the store, so the text must say "update from Play Store").
+3. **Force (last step):** set `LEGACY_FORCE_UPDATE=true`. The old app then gets `{ status: false, message }` from **login** (`verifyotppost`) and **add to cart** (`addtocart`) and shows the message in its own toast ("Please update the app from the Play Store"). The new app sends `X-App-Version` and is never blocked. Order and payment endpoints are never blocked, because the old app calls them after Razorpay has taken the money.
+   - Works only once `righthuman.in/api` points to the new API (the old app calls `https://righthuman.in/api`; today that is still Laravel).
+   - Turn it on only after the new app is live on the Play Store, or old users will be stuck.
+   - The old app's iOS project still has the template bundle id, so it was most likely never on the App Store; nothing to migrate there.
+
 ## 2. Website (old Laravel vs new `web/`)
 
 ### 2.1 Pages ✅
