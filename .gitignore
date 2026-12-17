@@ -43,3 +43,8 @@ Thumbs.db
 
 # Database migrations (new tables only) must be committed
 !api/migrations/*.sql
+
+# Android signing keystores (never commit)
+*.jks
+*.keystore
+!debug.keystore

@@ -121,10 +121,17 @@ export const config = Object.freeze({
    */
   websiteUrl: (str('WEBSITE_URL', '') || str('LEGACY_APP_URL', 'https://righthuman.in')).replace(/\/+$/, ''),
 
-  /** Website / app languages: product and page text is machine-translated (Google Cloud Translation v2) and cached in the DB. */
+  /**
+   * Website / app languages: product and page text is machine-translated and cached in the DB.
+   * Microsoft Azure Translator when AZURE_TRANSLATOR_KEY is set, else Google Cloud Translation v2.
+   */
   translate: {
+    azureKey: str('AZURE_TRANSLATOR_KEY', ''),
+    // The Translator resource's "Location/Region" (e.g. centralindia); leave empty only for a global resource
+    azureRegion: str('AZURE_TRANSLATOR_REGION', ''),
+    azureEndpoint: str('AZURE_TRANSLATOR_ENDPOINT', 'https://api.cognitive.microsofttranslator.com').replace(/\/+$/, ''),
     googleApiKey: str('GOOGLE_TRANSLATE_API_KEY', ''),
-    // Cost guard: characters sent to Google per day across all visitors (cached text is free)
+    // Cost guard: characters sent to the translator per day across all visitors (cached text is free)
     dailyCharLimit: int('TRANSLATE_DAILY_CHAR_LIMIT', 2000000),
   },
 

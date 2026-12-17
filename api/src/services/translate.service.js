@@ -2,8 +2,9 @@
  * Website / app languages. Text goes through three steps, cheapest first:
  *   1. built-in words (src/data/ui-translations.js) — menus and buttons, no key needed
  *   2. the `translations` cache table (migration 003)
- *   3. Google Cloud Translation v2 (GOOGLE_TRANSLATE_API_KEY), then saved to the cache
- * Without a key, or when Google fails, the English text comes back unchanged.
+ *   3. Microsoft Azure Translator (AZURE_TRANSLATOR_KEY + AZURE_TRANSLATOR_REGION), or Google Cloud
+ *      Translation v2 (GOOGLE_TRANSLATE_API_KEY) when no Azure key is set; then saved to the cache
+ * Without a key, or when the service fails, the English text comes back unchanged.
  */
 import crypto from 'node:crypto';
 import { config } from '../config/env.js';
@@ -26,7 +27,7 @@ export const LANGUAGES = [
 const CODES = new Set(LANGUAGES.map((l) => l.code));
 export const isLanguage = (code) => CODES.has(code);
 
-// Words Google must leave alone (brand names); sent wrapped in <span translate="no">.
+// Words the translator must leave alone (brand names). Google reads translate="no", Azure reads class="notranslate".
 const KEEP = ['Right Human', 'RightHuman', 'righthuman.in', 'WhatsApp', 'OTP', 'UPI'];
 const KEEP_RE = new RegExp(KEEP.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
 
@@ -39,16 +40,18 @@ const unescapeHtml = (s) =>
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
-const protect = (s) => escapeHtml(s).replace(KEEP_RE, (m) => `<span translate="no">${m}</span>`);
+const NO = '<span class="notranslate" translate="no">';
+const NO_RE = /<span[^>]*\btranslate="no"[^>]*>(.*?)<\/span>/g;
+const protect = (s) => escapeHtml(s).replace(KEEP_RE, (m) => `${NO}${m}</span>`);
 // HTML (product descriptions) goes as it is: only the brand name is protected (it never appears in URLs).
-const protectHtml = (s) => s.replace(/Right Human/g, '<span translate="no">Right Human</span>');
-const unprotectHtml = (s) => s.replace(/<span translate="no">(.*?)<\/span>/g, '$1');
-const unprotect = (s) => unescapeHtml(s.replace(/<span translate="no">(.*?)<\/span>/g, '$1'));
+const protectHtml = (s) => s.replace(/Right Human/g, `${NO}Right Human</span>`);
+const unprotectHtml = (s) => s.replace(NO_RE, '$1');
+const unprotect = (s) => unescapeHtml(s.replace(NO_RE, '$1'));
 
 /** Only text with letters is worth translating (prices, phone numbers and codes are not). */
 const translatable = (s) => /\p{L}{2,}/u.test(s);
 
-// Daily character budget for Google (in-memory, per API process).
+// Daily character budget for the translator (in-memory, per API process).
 let budget = { day: '', used: 0 };
 function spend(chars) {
   const day = new Date().toISOString().slice(0, 10);
@@ -70,7 +73,24 @@ async function google(texts, lang, html) {
   return json.data.translations.map((t) => (html ? unprotectHtml : unprotect)(t.translatedText));
 }
 
-/** Splits texts into Google-sized requests (≤ 100 texts and ≈ 25k characters each). */
+async function azure(texts, lang, html) {
+  const url = `${config.translate.azureEndpoint}/translate?api-version=3.0&from=en&to=${encodeURIComponent(lang)}&textType=html`;
+  const headers = { 'Content-Type': 'application/json', 'Ocp-Apim-Subscription-Key': config.translate.azureKey };
+  if (config.translate.azureRegion) headers['Ocp-Apim-Subscription-Region'] = config.translate.azureRegion;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(texts.map((t) => ({ Text: (html ? protectHtml : protect)(t) }))),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Azure Translator ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const json = await res.json();
+  return json.map((r) => (html ? unprotectHtml : unprotect)(r?.translations?.[0]?.text ?? ''));
+}
+
+const provider = () => (config.translate.azureKey ? azure : config.translate.googleApiKey ? google : null);
+
+/** Splits texts into translator-sized requests (≤ 100 texts and ≈ 25k characters each). */
 function chunks(texts) {
   const out = [];
   let cur = [];
@@ -116,16 +136,17 @@ export async function translateTexts(texts, lang, { html = false } = {}) {
     hashes.delete(r.src_hash);
   }
   todo = [...hashes.values()];
-  if (!todo.length || !config.translate.googleApiKey) return out;
+  const translate = provider();
+  if (!todo.length || !translate) return out;
   if (!spend(todo.reduce((s, t) => s + t.length, 0))) {
     logger.warn('translate: daily character limit reached, sending English', { lang });
     return out;
   }
 
-  // Google
+  // Azure / Google
   try {
     for (const part of chunks(todo)) {
-      const translated = await google(part, lang, html);
+      const translated = await translate(part, lang, html);
       const values = [];
       part.forEach((t, i) => {
         if (!translated[i]) return;
@@ -135,7 +156,7 @@ export async function translateTexts(texts, lang, { html = false } = {}) {
       if (values.length) await legacyPool.query('insert ignore into translations (lang, src_hash, src, text) values ?', [values]);
     }
   } catch (err) {
-    logger.error('translate: Google request failed', { err: err.message, lang });
+    logger.error('translate: translator request failed', { err: err.message, lang });
   }
   return out;
 }
